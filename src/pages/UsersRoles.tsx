@@ -10,6 +10,7 @@ import { Select } from '@/components/forms/Select'
 import { Badge } from '@/components/data-display/Badge'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { useToast } from '@/components/feedback/Toast'
+import { PageHeader } from '@/components/layout/PageHeader'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import type { TestIdentity } from '@/types'
 
@@ -116,34 +117,25 @@ const UsersRoles: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-muted pb-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-              Users &amp; Roles
-            </h1>
-            {preferences.showMockBadges && (
-              <Badge variant="mock" dot>
-                Development Sample Identities
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Prepare test subjects and authorization roles for future horizontal and vertical
-            access control checks.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Users &amp; Roles"
+        description="Prepare test subjects and authorization roles for future horizontal and vertical access control checks."
+        badge={
+          preferences.showMockBadges ? (
+            <Badge variant="mock" dot>
+              Development Sample Identities
+            </Badge>
+          ) : undefined
+        }
+      />
 
-      <div className="rounded-md border border-border-muted bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-          <p>
-            Alice, Bob, and Administrator are example test identities for authorization
-            matrix modeling—not real user accounts. No permission testing or token replay
-            runs in Phase 1.
-          </p>
-        </div>
+      <div className="plate flex items-start gap-2.5 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-emerald-text" aria-hidden="true" />
+        <p>
+          Alice, Bob, and Administrator are example test identities for authorization
+          matrix modeling—not real user accounts. No permission testing or token replay
+          runs in Phase 1.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -179,7 +171,7 @@ const UsersRoles: React.FC = () => {
                   return (
                     <li
                       key={identity.id}
-                      className="rounded-md border border-border-muted bg-background/40 p-4"
+                      className="rounded-md border border-border-muted bg-plate p-4"
                     >
                       {editingIdentity?.id === identity.id ? (
                         <form
@@ -284,7 +276,7 @@ const UsersRoles: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => startEdit(identity)}
-                              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              className="icon-btn h-8 w-8"
                               aria-label={`Edit ${identity.name}`}
                               title="Edit identity"
                             >
@@ -293,7 +285,7 @@ const UsersRoles: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setConfirmDelete(identity)}
-                              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                              className="icon-btn h-8 w-8 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                               aria-label={`Delete ${identity.name}`}
                               title="Remove identity"
                             >
@@ -312,7 +304,7 @@ const UsersRoles: React.FC = () => {
           {/* Role Definitions Reference */}
           <Card className="p-5 sm:p-6">
             <div className="mb-4 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <Shield className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-foreground">Role Definitions</h2>
             </div>
 

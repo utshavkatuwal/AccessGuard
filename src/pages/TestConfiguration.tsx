@@ -9,6 +9,7 @@ import { Input } from '@/components/forms/Input'
 import { Select } from '@/components/forms/Select'
 import { Textarea } from '@/components/forms/Textarea'
 import { Badge } from '@/components/data-display/Badge'
+import { PageHeader } from '@/components/layout/PageHeader'
 import { useToast } from '@/components/feedback/Toast'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 
@@ -83,22 +84,15 @@ const TestConfiguration: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-muted pb-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-              Test Configuration
-            </h1>
-            <Badge variant="mock" dot>
-              Execution Unavailable in Phase 1
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Define authorized target allowlists, path exclusions, and authorization policy
-            inputs for future security runs.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Test Configuration"
+        description="Define authorized target allowlists, path exclusions, and authorization policy inputs for future security runs."
+        badge={
+          <Badge variant="mock" dot>
+            Execution Unavailable in Phase 1
+          </Badge>
+        }
+      />
 
       <div className="rounded-md border border-amber-600/30 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
         <div className="flex items-start gap-2.5">

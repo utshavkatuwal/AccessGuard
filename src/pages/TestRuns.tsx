@@ -4,38 +4,33 @@ import { Clock, Play, SlidersHorizontal } from 'lucide-react'
 import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
 import { Badge } from '@/components/data-display/Badge'
+import { PageHeader } from '@/components/layout/PageHeader'
 
 const TestRuns: React.FC = () => {
   const navigate = useNavigate()
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-muted pb-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-              Test Runs
-            </h1>
-            <Badge variant="mock" dot>
-              Unavailable in Phase 1
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Execution queue, timestamps, target scopes, and run history for authorization
-            assessments.
-          </p>
-        </div>
-
-        <Button
-          variant="secondary"
-          size="md"
-          disabled
-          title="Scanner execution workers connect in Phase 2"
-        >
-          <Play className="h-4 w-4" aria-hidden="true" />
-          Start Test Run
-        </Button>
-      </div>
+      <PageHeader
+        title="Test Runs"
+        description="Execution queue, timestamps, target scopes, and run history for authorization assessments."
+        badge={
+          <Badge variant="mock" dot>
+            Unavailable in Phase 1
+          </Badge>
+        }
+        actions={
+          <Button
+            variant="secondary"
+            size="md"
+            disabled
+            title="Scanner execution workers connect in Phase 2"
+          >
+            <Play className="h-4 w-4" aria-hidden="true" />
+            Start Test Run
+          </Button>
+        }
+      />
 
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { Card } from '@/components/panels/Card'
+import { PageHeader } from '@/components/layout/PageHeader'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import packageInfo from '../../package.json'
@@ -9,19 +10,19 @@ const themeOptions = [
   {
     value: 'light',
     label: 'Light',
-    description: 'High-clarity alabaster workspace',
+    description: 'Bright, high-contrast surfaces',
     icon: Sun,
   },
   {
     value: 'dark',
     label: 'Dark',
-    description: 'Low-glare charcoal slate workspace',
+    description: 'Low-glare graphite surfaces',
     icon: Moon,
   },
   {
     value: 'system',
     label: 'System',
-    description: 'Follow operating system setting',
+    description: 'Match operating system setting',
     icon: Monitor,
   },
 ] as const
@@ -32,14 +33,10 @@ const Settings: React.FC = () => {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="border-b border-border-muted pb-5">
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Theme preferences, interface density, and platform metadata.
-        </p>
-      </div>
+      <PageHeader
+        title="Settings"
+        description="Theme preferences, interface density, and platform metadata."
+      />
 
       {/* Theme Preference */}
       <Card className="p-5 sm:p-6">
@@ -59,24 +56,22 @@ const Settings: React.FC = () => {
                 type="button"
                 onClick={() => setThemePreference(option.value)}
                 aria-pressed={isActive}
-                className={`flex items-start gap-3 rounded-md border p-3.5 text-left transition-colors sm:flex-col ${
+                className={`group flex items-start gap-3 rounded-md border p-3.5 text-left transition-[border-color,background-color] duration-150 sm:flex-col ${
                   isActive
-                    ? 'border-emerald-600 bg-emerald-600/10 dark:border-emerald-500 dark:bg-emerald-500/15'
+                    ? 'border-accent-emerald/50 bg-accent-emerald/[0.06]'
                     : 'border-border-muted hover:border-border-strong hover:bg-muted/60'
                 }`}
               >
                 <div className="flex w-full items-center justify-between">
                   <Icon
                     className={`h-4 w-4 ${
-                      isActive
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-muted-foreground'
+                      isActive ? 'text-accent-emerald-text' : 'text-muted-foreground'
                     }`}
                     aria-hidden="true"
                   />
                   {isActive && (
                     <span
-                      className="font-mono text-[10px] font-semibold text-accent-emerald-text"
+                      className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-accent-emerald-text"
                       aria-hidden="true"
                     >
                       Active
@@ -87,7 +82,7 @@ const Settings: React.FC = () => {
                   <span className="block text-sm font-medium text-foreground">
                     {option.label}
                   </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                     {option.description}
                   </span>
                 </div>
@@ -96,7 +91,7 @@ const Settings: React.FC = () => {
           })}
         </div>
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 border-t border-border-muted pt-3.5 text-xs text-muted-foreground">
           Selected preference:{' '}
           <span className="font-mono font-medium text-foreground">{themePreference}</span>
           {' · '}
@@ -112,10 +107,10 @@ const Settings: React.FC = () => {
           Local workspace display options saved in browser storage.
         </p>
 
-        <div className="mt-4 divide-y divide-border-muted rounded-md border border-border-muted">
+        <div className="mt-4 divide-y divide-border-muted overflow-hidden rounded-md border border-border-muted">
           <label
             htmlFor="pref-compact-tables"
-            className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3"
+            className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-plate"
           >
             <div>
               <span className="block text-sm font-medium text-foreground">
@@ -136,7 +131,7 @@ const Settings: React.FC = () => {
 
           <label
             htmlFor="pref-mock-badges"
-            className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3"
+            className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-plate"
           >
             <div>
               <span className="block text-sm font-medium text-foreground">
@@ -167,22 +162,18 @@ const Settings: React.FC = () => {
           authenticated frontend foundation without an active backend scanner.
         </p>
 
-        <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-border-muted pt-4 text-xs sm:grid-cols-3">
-          <div>
-            <dt className="text-muted-foreground">Product</dt>
-            <dd className="mt-0.5 font-medium text-foreground">AccessGuard</dd>
+        <dl className="mt-4 border-t border-border-muted pt-1">
+          <div className="spec-row">
+            <dt>Product</dt>
+            <dd>AccessGuard</dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground">Package Version</dt>
-            <dd className="mt-0.5 font-mono tabular-nums text-foreground">
-              {packageInfo.version}
-            </dd>
+          <div className="spec-row">
+            <dt>Package version</dt>
+            <dd>{packageInfo.version}</dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground">Backend Integration</dt>
-            <dd className="mt-0.5 font-mono text-muted-foreground">
-              Phase 1 (Mock adapter)
-            </dd>
+          <div className="spec-row">
+            <dt>Backend integration</dt>
+            <dd>Phase 1 · Mock adapter</dd>
           </div>
         </dl>
       </Card>

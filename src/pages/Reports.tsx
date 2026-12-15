@@ -4,27 +4,22 @@ import { FileText, Play } from 'lucide-react'
 import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
 import { Badge } from '@/components/data-display/Badge'
+import { PageHeader } from '@/components/layout/PageHeader'
 
 const Reports: React.FC = () => {
   const navigate = useNavigate()
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-muted pb-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-              Reports
-            </h1>
-            <Badge variant="mock" dot>
-              Unavailable in Phase 1
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Exportable authorization verification summaries and evidence packages.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Reports"
+        description="Exportable authorization verification summaries and evidence packages."
+        badge={
+          <Badge variant="mock" dot>
+            Unavailable in Phase 1
+          </Badge>
+        }
+      />
 
       <Card className="p-8 text-center sm:p-12">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-border-muted bg-muted text-muted-foreground">
