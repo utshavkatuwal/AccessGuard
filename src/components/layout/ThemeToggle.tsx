@@ -1,17 +1,22 @@
-import React, { useState, useEffect } from 'react'
-import { Sun, Moon, Settings } from 'lucide-react'
+import React from 'react'
+import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 
-const ThemeToggle = () => {
-  const { themePreference, resolvedTheme, toggleTheme } = useTheme()
+const ThemeToggle: React.FC = () => {
+  const { resolvedTheme, toggleTheme } = useTheme()
 
   return (
     <button
+      type="button"
       onClick={toggleTheme}
-      className="p-2 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors"
+      className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       aria-label="Toggle theme"
     >
-      {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+      {resolvedTheme === 'dark' ? (
+        <Sun className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <Moon className="h-4 w-4" aria-hidden="true" />
+      )}
     </button>
   )
 }

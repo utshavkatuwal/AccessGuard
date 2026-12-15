@@ -1,14 +1,18 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react'
 
 type ThemePreference = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
 
-const ThemeContext = createContext<{
+const STORAGE_KEY = 'accessguard-theme-preference'
+
+interface ThemeContextValue {
   themePreference: ThemePreference
   resolvedTheme: ResolvedTheme
   setThemePreference: (theme: ThemePreference) => void
   toggleTheme: () => void
-} | undefined>(undefined)
+}
+
+const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
 export const useTheme = () => {
   const ctx = useContext(ThemeContext)
@@ -16,74 +20,82 @@ export const useTheme = () => {
   return ctx
 }
 
-// Synchronously set the html theme attribute before React renders
-const setInitialTheme = (theme: ThemePreference) => {
-  const html = document.documentElement
-  const prefersDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
-  const resolvedTheme = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme
-
-  html.setAttribute('data-theme', resolvedTheme)
-  html.setAttribute('color-scheme', resolvedTheme === 'dark' ? 'dark light' : 'light')
+const getStoredPreference = (): ThemePreference => {
+  if (typeof window === 'undefined') return 'system'
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY)
+    if (stored === 'light' || stored === 'dark' || stored === 'system') {
+      return stored
+    }
+  } catch {
+    // Storage can be unavailable in privacy-restricted contexts.
+  }
+  return 'system'
 }
 
-// ThemeProvider — two-value pattern: themePreference | resolvedTheme
+const getSystemPrefersDark = (): boolean => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+const persistPreference = (theme: ThemePreference) => {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, theme)
+  } catch {
+    // Ignore storage failures; the in-memory preference still applies.
+  }
+}
+
+const applyResolvedTheme = (theme: ResolvedTheme) => {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  root.setAttribute('data-theme', theme)
+  root.style.colorScheme = theme
+}
+
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  // 1. Persisted preference (light | dark | system)
-  const storedPref = localStorage.getItem('accessguard-theme-preference') as ThemePreference | null
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(getStoredPreference)
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemPrefersDark)
 
-  // 2. System preference detection
-  const prefersDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
-
-  // 3. Initial resolution
-  const initialPref: ThemePreference = storedPref || 'system'
-
-  // 4. resolvedTheme: always light or dark (never "system" on <html>)
-  const resolveTheme = (pref: ThemePreference): ResolvedTheme => {
-    if (pref === 'system') return prefersDark ? 'dark' : 'light'
-    return pref
-  }
-
-  const [themePreference, setThemePreference] = useState<ThemePreference>(initialPref)
-  const resolvedTheme = resolveTheme(themePreference)
-
-  // 5. Synchronous initialization — set html attributes BEFORE React mounts
+  // Only resolve the OS preference; never overwrite the user's saved preference.
   useEffect(() => {
-    setInitialTheme(themePreference)
-  }, [themePreference])
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = (event: MediaQueryListEvent) => setSystemPrefersDark(event.matches)
 
-  // 6. Listen for OS theme changes — ONLY when system mode is active
-  // Never changes the user's stored preference
+    setSystemPrefersDark(mediaQuery.matches)
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
+  }, [])
+
+  const resolvedTheme: ResolvedTheme =
+    themePreference === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themePreference
+
   useEffect(() => {
-    if (themePreference !== 'system') return
+    applyResolvedTheme(resolvedTheme)
+  }, [resolvedTheme])
 
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+  const setThemePreference = useCallback((theme: ThemePreference) => {
+    setThemePreferenceState(theme)
+    persistPreference(theme)
+  }, [])
 
-    const handler = (e: MediaQueryListEvent) => {
-      setThemePreference(e.matches ? 'dark' : 'light')
-    }
-
-    mq.addEventListener?.('change', handler)
-    return () => mq.removeEventListener?.('change', handler)
-  }, [themePreference])
-
-  // 7. Toggle cycles: light → dark → system → light
-  const toggleTheme = () => {
-    setThemePreference(prev => {
-      if (prev === 'system') return 'light'
-      if (prev === 'dark') return 'system'
-      return 'dark'
+  // light -> dark -> system -> light
+  const toggleTheme = useCallback(() => {
+    setThemePreferenceState((previous) => {
+      const next: ThemePreference =
+        previous === 'light' ? 'dark' : previous === 'dark' ? 'system' : 'light'
+      persistPreference(next)
+      return next
     })
-  }
-
-  const setThemePreferenceDirect = (theme: ThemePreference) => {
-    setThemePreference(theme)
-    localStorage.setItem('accessguard-theme-preference', theme)
-  }
-
-  const value = { themePreference, resolvedTheme, setThemePreference: setThemePreferenceDirect, toggleTheme }
+  }, [])
 
   return (
-    <ThemeContext.Provider value={value}>
+    <ThemeContext.Provider
+      value={{ themePreference, resolvedTheme, setThemePreference, toggleTheme }}
+    >
       {children}
     </ThemeContext.Provider>
   )

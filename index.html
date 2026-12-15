@@ -1,11 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" color-scheme="light">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Script-Type" content="text/javascript" />
-    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <title>AccessGuard</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('accessguard-theme-preference');
+          var preference =
+            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          var prefersDark =
+            preference === 'dark' ||
+            (preference === 'system' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var theme = prefersDark ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

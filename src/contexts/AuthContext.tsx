@@ -1,14 +1,29 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, ReactNode } from 'react'
+import type { User } from '@/types'
+import {
+  getStoredUser,
+  mockLogin,
+  mockLogout,
+  mockRegister,
+  setStoredUser,
+} from '@/mock/auth'
 
-interface User {
-  id: number
+interface AuthResult {
+  success: boolean
+  error?: string
+  user?: User
+}
+
+interface RegisterInput {
   username: string
   email: string
+  password: string
 }
 
 interface AuthContextType {
   user: User | null
-  login: (credentials: { username: string; password: string }) => Promise<{ success: boolean; error?: string; user?: User }>
+  login: (credentials: { username: string; password: string }) => Promise<AuthResult>
+  register: (input: RegisterInput) => Promise<AuthResult>
   logout: () => void
   isAuthenticated: boolean
 }
@@ -21,47 +36,36 @@ export const useAuth = () => {
   return ctx
 }
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<User | null>(() => getStoredUser())
 
-  useEffect(() => {
-    const stored = localStorage.getItem('accessguard_user')
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored)
-        setUser(parsed)
-        setIsAuthenticated(true)
-      } catch {
-        localStorage.removeItem('accessguard_user')
-      }
+  const login = async (credentials: { username: string; password: string }): Promise<AuthResult> => {
+    const result = mockLogin(credentials)
+    if (result.success) {
+      setStoredUser(result.user)
+      setUser(result.user)
+      return { success: true, user: result.user }
     }
-  }, [])
+    return { success: false, error: result.error }
+  }
 
-  const login = async (credentials: { username: string; password: string }) => {
-    // Mock login - accept any credentials for demo
-    if (credentials.username && credentials.password) {
-      const userData = {
-        id: 1,
-        username: credentials.username,
-        email: `${credentials.username}@example.com`,
-      }
-      setUser(userData)
-      setIsAuthenticated(true)
-      localStorage.setItem('accessguard_user', JSON.stringify(userData))
-      return { success: true, user: userData }
+  const register = async (input: RegisterInput): Promise<AuthResult> => {
+    const result = mockRegister(input)
+    if (result.success) {
+      return { success: true, user: result.user }
     }
-    return { success: false, error: 'Invalid credentials' }
+    return { success: false, error: result.error }
   }
 
   const logout = () => {
+    mockLogout()
     setUser(null)
-    setIsAuthenticated(false)
-    localStorage.removeItem('accessguard_user')
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated }}>
+    <AuthContext.Provider
+      value={{ user, login, register, logout, isAuthenticated: user !== null }}
+    >
       {children}
     </AuthContext.Provider>
   )

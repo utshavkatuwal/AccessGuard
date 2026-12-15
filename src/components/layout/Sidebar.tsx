@@ -1,8 +1,13 @@
-import React from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { Home, FolderKanban, Globe, Settings, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
-import { useTheme } from '@/contexts/ThemeContext'
+import React, { useState } from 'react'
+import { NavLink } from 'react-router-dom'
+import {
+  ChevronLeft,
+  ChevronRight,
+  FolderKanban,
+  Globe,
+  Home,
+  Settings,
+} from 'lucide-react'
 
 const navigation = [
   { path: '/dashboard', label: 'Dashboard', icon: Home },
@@ -12,47 +17,54 @@ const navigation = [
 ]
 
 export const Sidebar: React.FC = () => {
-  const location = useLocation()
-  const { themePreference } = useTheme()
   const [collapsed, setCollapsed] = useState(false)
-
-  const isActive = (path: string) => location.pathname === path
 
   return (
     <aside
-      className={`fixed left-0 top-16 bottom-0 z-30 border-r border-border-muted bg-card transition-all duration-200 flex flex-col ${collapsed ? 'w-16' : 'w-64'}`}
-      style={{ height: 'calc(100vh - 4rem)' }}
-      onMouseEnter={() => setCollapsed(false)}
-      onMouseLeave={() => setCollapsed(true)}
+      className={`sticky top-14 z-30 flex h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border-muted bg-card transition-[width] duration-200 ${
+        collapsed ? 'w-16' : 'w-60'
+      }`}
+      aria-label="Sidebar"
     >
-      <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+      <nav className="flex-1 space-y-1 overflow-y-auto p-2" aria-label="Main navigation">
         {navigation.map((item) => {
-          const active = isActive(item.path)
+          const Icon = item.icon
           return (
             <NavLink
               key={item.path}
               to={item.path}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 text-emerald-300'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
-              aria-current={active ? 'page' : undefined}
+              end
+              title={collapsed ? item.label : undefined}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-md py-2 text-sm font-medium transition-colors ${
+                  collapsed ? 'justify-center px-0' : 'px-3'
+                } ${
+                  isActive
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`
+              }
             >
-              <item.icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {!collapsed && <span className="truncate">{item.label}</span>}
             </NavLink>
           )
         })}
       </nav>
 
-      <div className="p-2 border-t border-border-muted">
+      <div className="border-t border-border-muted p-2">
         <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="w-full flex items-center justify-center p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          type="button"
+          onClick={() => setCollapsed((value) => !value)}
+          className="flex w-full items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
         >
-          {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+          {collapsed ? (
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          )}
         </button>
       </div>
     </aside>
