@@ -1,2 +1,21 @@
-.agents
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+
+# Environment & local files
 .env
+.env.*
+!.env.example
+
+# Editor & OS
+.DS_Store
+*.local
+
+# Test & coverage output
+coverage/
+playwright-report/
+test-results/
+
+# Agents
+.agents

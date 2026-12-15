@@ -1,22 +1,36 @@
 import React from 'react'
-import { Moon, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 
-const ThemeToggle: React.FC = () => {
-  const { resolvedTheme, toggleTheme } = useTheme()
+interface ThemeToggleProps {
+  compact?: boolean
+}
+
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ compact = false }) => {
+  const { themePreference, toggleTheme } = useTheme()
+
+  const themeIcon =
+    themePreference === 'light' ? (
+      <Sun className="h-4 w-4" aria-hidden="true" />
+    ) : themePreference === 'dark' ? (
+      <Moon className="h-4 w-4" aria-hidden="true" />
+    ) : (
+      <Monitor className="h-4 w-4" aria-hidden="true" />
+    )
+
+  const themeLabel =
+    themePreference === 'light' ? 'Light' : themePreference === 'dark' ? 'Dark' : 'System'
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      aria-label="Toggle theme"
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-muted bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:bg-muted hover:text-foreground"
+      aria-label={`Switch theme (currently ${themeLabel})`}
+      title={`Theme: ${themeLabel}`}
     >
-      {resolvedTheme === 'dark' ? (
-        <Sun className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <Moon className="h-4 w-4" aria-hidden="true" />
-      )}
+      {themeIcon}
+      {!compact && <span className="hidden sm:inline">{themeLabel}</span>}
     </button>
   )
 }

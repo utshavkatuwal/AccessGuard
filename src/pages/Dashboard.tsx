@@ -1,40 +1,252 @@
 import React from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowRight,
+  Check,
+  FolderKanban,
+  Minus,
+  SlidersHorizontal,
+  Upload,
+  Users,
+} from 'lucide-react'
 import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
-import { ServerOff, FolderKanban } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Badge } from '@/components/data-display/Badge'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { useWorkspace } from '@/contexts/WorkspaceContext'
+
+const setupSequence = [
+  {
+    step: '01',
+    title: 'Define Target Project',
+    description: 'Register an authorized application target and document its scope boundaries.',
+    to: '/projects',
+    actionLabel: 'Open Projects',
+    icon: FolderKanban,
+  },
+  {
+    step: '02',
+    title: 'Configure Test Identities',
+    description: 'Model non-privileged peers and admin roles for BOLA and escalation checks.',
+    to: '/users-roles',
+    actionLabel: 'Manage Identities',
+    icon: Users,
+  },
+  {
+    step: '03',
+    title: 'Set Authorization Policy',
+    description: 'Specify allowed paths, excluded routes, and object-ownership boundaries.',
+    to: '/test-configuration',
+    actionLabel: 'Configure Policy',
+    icon: SlidersHorizontal,
+  },
+] as const
+
+// Honest Phase 1 scope — what this build actually does, and what waits for the scanner.
+const phaseScope = [
+  { capability: 'Mock authentication and session handling', available: true },
+  { capability: 'Project, endpoint, and identity configuration', available: true },
+  { capability: 'Authorization policy and scope definition', available: true },
+  { capability: 'Automated endpoint discovery', available: false },
+  { capability: 'Authorization test execution', available: false },
+  { capability: 'Findings, evidence, and report export', available: false },
+] as const
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate()
+  const { projects, endpoints, identities } = useWorkspace()
 
   return (
-    <div className="max-w-3xl mx-auto py-12">
-      <Card className="p-8 text-center">
-        <div className="w-20 h-20 mx-auto mb-6 flex items-center justify-center">
-          <ServerOff className="w-8 h-8 text-emerald-400" />
+    <div className="space-y-8">
+      <PageHeader
+        title="Dashboard"
+        description="Authorization assessment workspace and Phase 1 configuration readiness."
+        badge={
+          <Badge variant="mock" dot>
+            Phase 1 · No Scanner Connected
+          </Badge>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Primary empty state */}
+        <Card className="relative overflow-hidden lg:col-span-8">
+          <div className="bg-arch-grid pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70" aria-hidden="true" />
+
+          <div className="relative px-6 pb-6 pt-7 sm:px-8 sm:pb-7 sm:pt-8">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+              Scan history
+            </span>
+
+            <h2 className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
+              No scans have been run yet.
+            </h2>
+
+            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+              Create a project and configure an authorized target to begin assessing
+              application access controls. Automated discovery and authorization execution
+              will appear here once the FastAPI scanner service is connected.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <Button variant="primary" size="lg" onClick={() => navigate('/projects')}>
+                <FolderKanban className="h-4 w-4" aria-hidden="true" />
+                Create Project
+              </Button>
+
+              <Button variant="secondary" size="lg" onClick={() => navigate('/projects')}>
+                View Projects
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="lg"
+                disabled
+                title="OpenAPI / Swagger import is unavailable in Phase 1"
+              >
+                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Import API Specification</span>
+                <span className="shrink-0 rounded border border-border-muted bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  Unavailable
+                </span>
+              </Button>
+            </div>
+          </div>
+
+          <dl className="relative grid grid-cols-1 border-t border-border-muted bg-plate/60 text-xs sm:grid-cols-3">
+            {[
+              ['Last scan', '—'],
+              ['Findings recorded', '—'],
+              ['Scanner service', 'Not connected'],
+            ].map(([label, value], index) => (
+              <div
+                key={label}
+                className={`px-6 py-3.5 sm:px-8 ${
+                  index > 0 ? 'border-t border-border-muted sm:border-l sm:border-t-0' : ''
+                }`}
+              >
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="mt-0.5 font-mono text-[13px] tabular-nums text-foreground">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+
+        {/* Local mock workspace inventory */}
+        <Card className="flex flex-col p-5 sm:p-6 lg:col-span-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[13px] font-semibold text-foreground">
+              Local Mock Workspace Inventory
+            </h2>
+            <Badge variant="mock">Dev data</Badge>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            In-memory Phase 1 configuration objects — not live scan results.
+          </p>
+
+          <dl className="mt-4 flex-1">
+            <div className="spec-row">
+              <dt>Configured projects</dt>
+              <dd className="text-sm font-semibold">{projects.length}</dd>
+            </div>
+            <div className="spec-row">
+              <dt>Sample endpoints</dt>
+              <dd className="text-sm font-semibold">{endpoints.length}</dd>
+            </div>
+            <div className="spec-row">
+              <dt>Test identities</dt>
+              <dd className="text-sm font-semibold">{identities.length}</dd>
+            </div>
+          </dl>
+
+          <p className="mt-4 border-t border-border-muted pt-3.5 text-[11px] leading-relaxed text-muted-foreground">
+            Sample values are development fixtures for interface testing. No HTTP requests
+            are sent to any target system.
+          </p>
+        </Card>
+      </div>
+
+      {/* Assessment preparation workflow */}
+      <section aria-labelledby="preparation-heading">
+        <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="preparation-heading" className="text-sm font-semibold text-foreground">
+            Preparation Workflow
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            Required foundation before Phase 2 execution
+          </span>
         </div>
 
-        <h2 className="text-2xl font-semibold text-foreground mb-3">No scans yet</h2>
+        <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {setupSequence.map((item) => {
+            const Icon = item.icon
+            return (
+              <Card key={item.step} className="flex flex-col p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-border-muted bg-plate font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
+                    {item.step}
+                  </span>
+                  <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </div>
 
-        <p className="text-muted-foreground mb-8">
-          Create a project and configure a target to begin security testing.
-        </p>
+                <h3 className="mt-3.5 text-sm font-semibold text-foreground">{item.title}</h3>
+                <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
 
-        <div className="space-y-3">
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full sm:w-auto"
-            onClick={() => navigate('/projects')}
-          >
-            <FolderKanban className="w-4 h-4 mr-2" />
-            Create first project
-          </Button>
-          <Button variant="secondary" size="lg" className="w-full sm:w-auto" disabled>
-            Import API spec
-          </Button>
+                <div className="mt-4 border-t border-border-muted pt-3">
+                  <Link
+                    to={item.to}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-emerald-text transition-opacity hover:opacity-80"
+                  >
+                    {item.actionLabel}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </Card>
+            )
+          })}
+        </ol>
+      </section>
+
+      {/* Phase 1 capability scope — honest status of this build */}
+      <section aria-labelledby="scope-heading">
+        <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="scope-heading" className="text-sm font-semibold text-foreground">
+            Phase 1 Scope
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            What this workbench does today
+          </span>
         </div>
-      </Card>
+
+        <Card className="p-5 sm:p-6">
+          <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+            {phaseScope.map((item) => (
+              <li
+                key={item.capability}
+                className="flex items-center justify-between gap-4 border-b border-border-muted py-2.5 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
+              >
+                <span className="min-w-0 text-[13px] text-foreground">{item.capability}</span>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium ${
+                    item.available ? 'text-muted-foreground' : 'text-border-strong'
+                  }`}
+                >
+                  {item.available ? (
+                    <Check className="h-3.5 w-3.5 text-accent-emerald-text" aria-hidden="true" />
+                  ) : (
+                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {item.available ? 'Available' : 'Not connected'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </section>
     </div>
   )
 }

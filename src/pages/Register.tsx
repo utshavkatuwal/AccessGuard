@@ -1,172 +1,216 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeOff, Info } from 'lucide-react'
 import { Input } from '@/components/forms/Input'
 import { Button } from '@/components/actions/Button'
-import { Shield } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
+
+const registerSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(3, 'Username must be at least 3 characters')
+      .max(32, 'Username must be 32 characters or fewer')
+      .regex(/^[a-zA-Z0-9._-]+$/, 'Use letters, numbers, dots, underscores, or hyphens'),
+    email: z.string().trim().email('Enter a valid email address'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string().min(1, 'Confirm your password'),
+    acknowledge: z.boolean().refine((val) => val, {
+      message: 'Confirm that you understand this uses local mock storage',
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  })
+
+type RegisterValues = z.infer<typeof registerSchema>
 
 const Register: React.FC = () => {
-  const [form, setForm] = useState({
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    terms: false,
-  })
-  const [error, setError] = useState<string | null>(null)
-  const [showPassword, setShowPassword] = useState(false)
   const navigate = useNavigate()
+  const { register: registerUser } = useAuth()
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type } = e.target
-    if (type === 'checkbox') {
-      setForm({ ...form, [name]: e.target.checked })
-    } else {
-      setForm({ ...form, [name]: value })
+  const [formError, setFormError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      username: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      acknowledge: false,
+    },
+  })
+
+  const onSubmit = async (values: RegisterValues) => {
+    setFormError(null)
+    try {
+      const result = await registerUser({
+        username: values.username,
+        email: values.email,
+        password: values.password,
+      })
+      if (result.success) {
+        navigate('/login', {
+          replace: true,
+          state: { registered: true, username: values.username.trim() },
+        })
+        return
+      }
+      setFormError(result.error || 'Unable to create account')
+    } catch {
+      setFormError('Unable to create account right now. Please try again.')
     }
   }
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-
-    if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match')
-      return
-    }
-
-    if (!form.terms) {
-      setError('You must agree to the Terms of Service')
-      return
-    }
-
-    // In a real app, this would call a registration API
-    setError(null)
-    setTimeout(() => navigate('/login'), 1500)
-  }
-
-  const eyeIcon = showPassword ? (
-    <>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-    </>
-  ) : (
-    <>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542 7z" />
-    </>
-  )
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 mb-6">
-          <Shield className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <h1 className="text-3xl font-bold text-foreground mb-2">Create Account</h1>
-        <p className="text-muted-foreground text-sm">
-          Start securing your applications today
+    <div>
+      <div className="mb-6">
+        <h2 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
+          Create your account
+        </h2>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          Set up a local workspace operator profile to explore AccessGuard.
         </p>
       </div>
 
-      <div className="bg-card rounded-xl border border-border-muted p-8 shadow-sm">
-        {error && (
-          <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
-            {error}
-          </div>
-        )}
+      {formError && (
+        <div
+          className="mb-5 rounded-md border border-red-600/25 bg-red-50 px-3.5 py-2.5 text-sm text-red-800 dark:border-red-500/25 dark:bg-red-950/40 dark:text-red-300"
+          role="alert"
+        >
+          {formError}
+        </div>
+      )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <Input
-            label="Username"
-            type="text"
-            name="username"
-            placeholder="Choose a username"
-            value={form.username}
-            onChange={handleChange}
-            required
-            autoComplete="username"
-          />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <Input
+          label="Username"
+          type="text"
+          placeholder="security_engineer…"
+          autoComplete="username"
+          spellCheck={false}
+          error={errors.username?.message}
+          {...register('username')}
+        />
 
-          <Input
-            label="Email"
-            type="email"
-            name="email"
-            placeholder="you@example.com"
-            value={form.email}
-            onChange={handleChange}
-            required
-            autoComplete="email"
-            spellCheck={false}
-          />
+        <Input
+          label="Email"
+          type="email"
+          placeholder="Enter your email address"
+          autoComplete="email"
+          spellCheck={false}
+          error={errors.email?.message}
+          {...register('email')}
+        />
 
-          <div className="relative">
-            <Input
-              label="Password"
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              placeholder="Create a password"
-              value={form.password}
-              onChange={handleChange}
-              required
-              autoComplete="new-password"
-              minLength={8}
-            />
+        <Input
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          placeholder="At least 8 characters…"
+          autoComplete="new-password"
+          error={errors.password?.message}
+          rightSlot={
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-[38px] text-muted-foreground hover:text-foreground transition-colors"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {eyeIcon}
-              </svg>
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
-          </div>
+          }
+          {...register('password')}
+        />
 
-          <Input
-            label="Confirm Password"
-            type={showPassword ? 'text' : 'password'}
-            name="confirmPassword"
-            placeholder="Confirm your password"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            required
-            autoComplete="new-password"
-          />
+        <Input
+          label="Confirm password"
+          type={showConfirmPassword ? 'text' : 'password'}
+          placeholder="Re-enter your password…"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+            >
+              {showConfirmPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          }
+          {...register('confirmPassword')}
+        />
 
-          <div className="flex items-start gap-2">
+        <div className="space-y-1.5 pt-1">
+          <label
+            htmlFor="acknowledge"
+            className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-muted-foreground"
+          >
             <input
               type="checkbox"
-              name="terms"
-              id="terms"
-              checked={form.terms}
-              onChange={(e) => setForm({ ...form, terms: e.target.checked })}
-              className="w-4 h-4 mt-0.5 rounded border-border-muted text-emerald-600 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+              id="acknowledge"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-strong accent-emerald-600"
+              aria-invalid={errors.acknowledge ? 'true' : 'false'}
+              {...register('acknowledge')}
             />
-            <label htmlFor="terms" className="text-sm text-muted-foreground">
-              I agree to the{' '}
-              <Link to="#" className="text-emerald-600 hover:text-emerald-500 font-medium">
-                Terms of Service
-              </Link>
-              {' '}and{' '}
-              <Link to="#" className="text-emerald-600 hover:text-emerald-500 font-medium">
-                Privacy Policy
-              </Link>
-            </label>
-          </div>
+            <span>
+              I agree to the workspace terms and understand accounts are stored in local
+              development memory only.
+            </span>
+          </label>
+          {errors.acknowledge && (
+            <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+              {errors.acknowledge.message}
+            </p>
+          )}
+        </div>
 
-          <Button type="submit" className="w-full py-3" size="lg">
-            Create Account
-          </Button>
-        </form>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-2 w-full"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Already have an account?{' '}
-          <Link to="/login" className="text-emerald-600 hover:text-emerald-500 font-medium">
-            Sign in
-          </Link>
-        </p>
+      <div className="plate mt-5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+        <div className="flex items-start gap-2.5">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p>Development mock registration — no data is sent to a remote server.</p>
+        </div>
       </div>
+
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Already have an account?{' '}
+        <Link
+          to="/login"
+          className="font-medium text-accent-emerald-text underline-offset-4 transition-colors hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
     </div>
   )
 }

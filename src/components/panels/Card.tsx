@@ -6,9 +6,7 @@ interface CardProps {
 }
 
 export const Card: React.FC<CardProps> = ({ children, className = '' }) => {
-  return (
-    <div className={`bg-card rounded-lg border border-border-muted shadow-sm ${className}`}>
-      {children}
-    </div>
-  )
+  return <div className={`panel ${className}`}>{children}</div>
 }
+
+export default Card

@@ -53,6 +53,10 @@ const applyResolvedTheme = (theme: ResolvedTheme) => {
   const root = document.documentElement
   root.setAttribute('data-theme', theme)
   root.style.colorScheme = theme
+  const metaTheme = document.querySelector('meta[name="theme-color"]')
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'dark' ? '#0c0e11' : '#f5f6f7')
+  }
 }
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
@@ -65,7 +69,6 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
     const handleChange = (event: MediaQueryListEvent) => setSystemPrefersDark(event.matches)
 
-    setSystemPrefersDark(mediaQuery.matches)
     mediaQuery.addEventListener('change', handleChange)
     return () => mediaQuery.removeEventListener('change', handleChange)
   }, [])

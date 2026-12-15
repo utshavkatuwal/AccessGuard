@@ -3,39 +3,53 @@ import React, { useId } from 'react'
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: string
+  hint?: string
+  rightSlot?: React.ReactNode
 }
 
-export const Input: React.FC<InputProps> = ({
-  label,
-  error,
-  className = '',
-  id,
-  ...props
-}) => {
-  const generatedId = useId()
-  const inputId = id ?? generatedId
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ label, error, hint, rightSlot, className = '', id, ...props }, ref) => {
+    const generatedId = useId()
+    const inputId = id ?? generatedId
+    const hintId = hint ? `${inputId}-hint` : undefined
+    const errorId = error ? `${inputId}-error` : undefined
+    const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
 
-  return (
-    <div className="space-y-1.5">
-      {label && (
-        <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
-          {label}
-        </label>
-      )}
-      <input
-        id={inputId}
-        className={`w-full rounded-md border border-border-muted bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-60 ${
-          error ? 'border-red-500' : ''
-        } ${className}`}
-        aria-invalid={error ? 'true' : 'false'}
-        aria-describedby={error ? `${inputId}-error` : undefined}
-        {...props}
-      />
-      {error && (
-        <p id={`${inputId}-error`} className="text-sm text-red-600 dark:text-red-400" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
+    return (
+      <div className="space-y-1.5">
+        {label && (
+          <label htmlFor={inputId} className="block text-[13px] font-medium text-foreground">
+            {label}
+          </label>
+        )}
+        <div className="relative">
+          <input
+            ref={ref}
+            id={inputId}
+            className={`field ${rightSlot ? 'pr-10' : ''} ${className}`}
+            aria-invalid={error ? 'true' : 'false'}
+            aria-describedby={describedBy}
+            {...props}
+          />
+          {rightSlot && (
+            <div className="absolute inset-y-0 right-1.5 flex items-center">{rightSlot}</div>
+          )}
+        </div>
+        {hint && !error && (
+          <p id={hintId} className="text-xs text-muted-foreground">
+            {hint}
+          </p>
+        )}
+        {error && (
+          <p id={errorId} className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    )
+  }
+)
+
+Input.displayName = 'Input'
+
+export default Input
