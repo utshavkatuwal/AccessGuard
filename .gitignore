@@ -19,3 +19,6 @@ test-results/
 
 # Agents
 .agents
+
+#Sessons
+sessons.txt
