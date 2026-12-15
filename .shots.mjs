@@ -84,6 +84,9 @@ for (const [name, path] of routes.slice(2)) {
   await mp.screenshot({ path: `${OUT}/m-${name}.png`, fullPage: true });
 }
 await mp.goto(BASE + '/login');
+await mp.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
+await mp.goto(BASE + '/login', { waitUntil: 'networkidle' });
+await mp.waitForTimeout(250);
 await mp.screenshot({ path: `${OUT}/m-login.png`, fullPage: true });
 
 console.log('ERRORS:', JSON.stringify(errors, null, 2));
