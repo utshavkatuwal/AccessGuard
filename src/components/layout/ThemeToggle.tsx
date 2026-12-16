@@ -26,7 +26,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ compact = false }) => 
       type="button"
       onClick={toggleTheme}
       className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-muted bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:bg-muted hover:text-foreground"
-      aria-label={`Switch theme (currently ${themeLabel})`}
+      aria-label={`Switch theme: ${themeLabel}`}
       title={`Theme: ${themeLabel}`}
     >
       {themeIcon}
