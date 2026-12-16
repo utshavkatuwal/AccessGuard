@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import Header from './Header'
 import Sidebar from './Sidebar'
+import { CookieConsent } from '@/components/feedback/CookieConsent'
 import { useAuth } from '@/contexts/AuthContext'
 
 const SIDEBAR_COLLAPSE_KEY = 'accessguard-sidebar-collapsed'
@@ -79,6 +80,9 @@ export const AppLayout: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* First authenticated load: consent prompt blocks until a choice is made. */}
+      <CookieConsent />
     </div>
   )
 }

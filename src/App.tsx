@@ -9,6 +9,8 @@ import { AuthLayout } from '@/components/layout/AuthLayout'
 import { AppLayout } from '@/components/layout/AppLayout'
 import Login from '@/pages/Login'
 import Register from '@/pages/Register'
+import Terms from '@/pages/Terms'
+import Cookies from '@/pages/Cookies'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Projects = lazy(() => import('@/pages/Projects'))
@@ -27,6 +29,10 @@ export const AppRoutes: React.FC = () => (
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
     </Route>
+
+    {/* Public legal routes — readable signed-in or signed-out */}
+    <Route path="/terms" element={<Terms />} />
+    <Route path="/cookies" element={<Cookies />} />
 
     {/* Authenticated app routes - sidebar/header shell */}
     <Route element={<AppLayout />}>
