@@ -183,29 +183,31 @@ const Dashboard: React.FC = () => {
           {setupSequence.map((item) => {
             const Icon = item.icon
             return (
-              <Card key={item.step} className="flex flex-col p-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-border-muted bg-plate font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
-                    {item.step}
-                  </span>
-                  <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                </div>
+              <li key={item.step} className="h-full">
+                <Card className="flex h-full flex-col p-5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-border-muted bg-plate font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
+                      {item.step}
+                    </span>
+                    <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  </div>
 
-                <h3 className="mt-3.5 text-sm font-semibold text-foreground">{item.title}</h3>
-                <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
-                  {item.description}
-                </p>
+                  <h3 className="mt-3.5 text-sm font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
+                    {item.description}
+                  </p>
 
-                <div className="mt-4 border-t border-border-muted pt-3">
-                  <Link
-                    to={item.to}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-emerald-text transition-opacity hover:opacity-80"
-                  >
-                    {item.actionLabel}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </Card>
+                  <div className="mt-4 border-t border-border-muted pt-3">
+                    <Link
+                      to={item.to}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-emerald-text transition-opacity hover:opacity-80"
+                    >
+                      {item.actionLabel}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </Card>
+              </li>
             )
           })}
         </ol>
@@ -230,11 +232,7 @@ const Dashboard: React.FC = () => {
                 className="flex items-center justify-between gap-4 border-b border-border-muted py-2.5 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
               >
                 <span className="min-w-0 text-[13px] text-foreground">{item.capability}</span>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium ${
-                    item.available ? 'text-muted-foreground' : 'text-border-strong'
-                  }`}
-                >
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                   {item.available ? (
                     <Check className="h-3.5 w-3.5 text-accent-emerald-text" aria-hidden="true" />
                   ) : (

@@ -86,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               >
                 {(user?.username?.[0] ?? 'U').toUpperCase()}
               </span>
-              <span className="hidden max-w-[9rem] truncate sm:inline">
+              <span className="sr-only sm:not-sr-only sm:inline max-w-[9rem] truncate">
                 {user?.username ?? 'User'}
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
