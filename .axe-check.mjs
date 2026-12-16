@@ -9,9 +9,15 @@ const page = await ctx.newPage();
 for (const path of ['/login', '/register']) {
   await page.goto(BASE + path, { waitUntil: 'networkidle' });
   const res = await new AxeBuilder({ page }).analyze();
-  console.log(path, JSON.stringify(res.violations.map(v => ({
-    id: v.id, impact: v.impact, help: v.help,
-    nodes: v.nodes.map(n => n.target.join(' ') + ' ||| ' + (n.failureSummary || '').replace(/\n/g, ' ') + ' ||| ' + n.html.slice(0, 160)),
-  })), null, 2));
+  for (const v of res.violations) {
+    if (v.id !== 'label-content-name-mismatch') continue;
+    console.log(path, v.id, JSON.stringify(v.nodes, null, 2));
+  }
+  const btns = page.locator('button[aria-label^="Switch theme"]');
+  const n = await btns.count();
+  for (let i = 0; i < n; i++) {
+    const b = btns.nth(i);
+    console.log(path, `btn#${i}`, 'TEXT:', JSON.stringify(await b.innerText()), '| HTML:', (await b.innerHTML()).slice(0, 400), '| visible:', await b.isVisible());
+  }
 }
 await browser.close();
