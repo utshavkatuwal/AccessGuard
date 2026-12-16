@@ -22,7 +22,10 @@ interface RegisterInput {
 
 interface AuthContextType {
   user: User | null
-  login: (credentials: { username: string; password: string }) => Promise<AuthResult>
+  login: (
+    credentials: { username: string; password: string },
+    options?: { remember?: boolean }
+  ) => Promise<AuthResult>
   register: (input: RegisterInput) => Promise<AuthResult>
   logout: () => void
   isAuthenticated: boolean
@@ -39,10 +42,13 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(() => getStoredUser())
 
-  const login = async (credentials: { username: string; password: string }): Promise<AuthResult> => {
+  const login = async (
+    credentials: { username: string; password: string },
+    options?: { remember?: boolean }
+  ): Promise<AuthResult> => {
     const result = mockLogin(credentials)
     if (result.success) {
-      setStoredUser(result.user)
+      setStoredUser(result.user, options?.remember ?? false)
       setUser(result.user)
       return { success: true, user: result.user }
     }

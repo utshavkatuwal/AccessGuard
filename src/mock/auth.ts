@@ -2,6 +2,7 @@
 // There is no backend, no token, and no real credential verification in Phase 1.
 
 import type { User } from '@/types'
+import { createDemoToken, verifyDemoToken } from '@/lib/demoToken'
 
 interface MockAccount {
   user: User
@@ -10,6 +11,8 @@ interface MockAccount {
 }
 
 const SESSION_KEY = 'accessguard_mock_user'
+// "Remember me" persistence — a demo HMAC-signed, expiring token (see lib/demoToken.ts).
+const REMEMBER_KEY = 'accessguard_remember_me'
 
 const accounts: MockAccount[] = [
   {
@@ -85,37 +88,57 @@ export const mockRegister = (input: {
   return { success: true, user }
 }
 
-// Session persistence is limited to this browser tab and cleared on logout.
+// Session persistence:
+//  - Default: sessionStorage only (this browser tab, cleared when the tab closes).
+//  - Remember me: a signed, 30-day demo token in localStorage that is re-verified
+//    (signature + expiry) on every load; tampered or expired tokens are dropped.
 export const getStoredUser = (): User | null => {
   try {
     const stored = window.sessionStorage.getItem(SESSION_KEY)
-    if (!stored) return null
-    const parsed = JSON.parse(stored) as Partial<User>
-    if (
-      typeof parsed.id !== 'number' ||
-      typeof parsed.username !== 'string' ||
-      typeof parsed.email !== 'string'
-    ) {
-      window.sessionStorage.removeItem(SESSION_KEY)
-      return null
+    if (stored) {
+      const parsed = JSON.parse(stored) as Partial<User>
+      if (
+        typeof parsed.id !== 'number' ||
+        typeof parsed.username !== 'string' ||
+        typeof parsed.email !== 'string'
+      ) {
+        window.sessionStorage.removeItem(SESSION_KEY)
+      } else {
+        return { id: parsed.id, username: parsed.username, email: parsed.email }
+      }
     }
-    return { id: parsed.id, username: parsed.username, email: parsed.email }
+
+    const remembered = window.localStorage.getItem(REMEMBER_KEY)
+    if (remembered) {
+      const user = verifyDemoToken(remembered)
+      if (user) return user
+      // Invalid, tampered, or expired — silently drop the remembered session.
+      window.localStorage.removeItem(REMEMBER_KEY)
+    }
+    return null
   } catch {
     return null
   }
 }
 
-export const setStoredUser = (user: User) => {
+export const setStoredUser = (user: User, remember = false) => {
   try {
-    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(user))
+    if (remember) {
+      window.localStorage.setItem(REMEMBER_KEY, createDemoToken(user))
+      window.sessionStorage.removeItem(SESSION_KEY)
+    } else {
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(user))
+      window.localStorage.removeItem(REMEMBER_KEY)
+    }
   } catch {
-    // Session storage is optional; auth still works in memory.
+    // Storage is optional; auth still works in memory.
   }
 }
 
 export const clearStoredUser = () => {
   try {
     window.sessionStorage.removeItem(SESSION_KEY)
+    window.localStorage.removeItem(REMEMBER_KEY)
   } catch {
     // Ignore storage errors.
   }
