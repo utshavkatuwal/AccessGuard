@@ -8,9 +8,25 @@ import { Input } from '@/components/forms/Input'
 import { Button } from '@/components/actions/Button'
 import { useAuth } from '@/contexts/AuthContext'
 
+// localStorage key recording that the Terms & Conditions were accepted at sign-in,
+// so the agreement checkbox only appears on the first sign-in.
+const TERMS_KEY = 'accessguard_terms_accepted'
+
+const readTermsAccepted = (): boolean => {
+  try {
+    return window.localStorage.getItem(TERMS_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 const loginSchema = z.object({
   username: z.string().trim().min(1, 'Enter your username or email address'),
   password: z.string().min(1, 'Enter your password'),
+  remember: z.boolean(),
+  terms: z.boolean().refine((accepted) => accepted, {
+    message: 'You must accept the Terms & Conditions to sign in',
+  }),
 })
 
 type LoginValues = z.infer<typeof loginSchema>
@@ -23,6 +39,8 @@ const Login: React.FC = () => {
 
   const [formError, setFormError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
+  // Computed once at mount: hide the agreement checkbox after first acceptance.
+  const [termsAccepted] = useState<boolean>(readTermsAccepted)
 
   const {
     register,
@@ -33,14 +51,29 @@ const Login: React.FC = () => {
     defaultValues: {
       username: locationState?.username ?? '',
       password: '',
+      remember: false,
+      terms: termsAccepted,
     },
   })
 
   const onSubmit = async (values: LoginValues) => {
     setFormError(null)
     try {
-      const result = await login(values)
+      const result = await login(
+        { username: values.username, password: values.password },
+        { remember: values.remember }
+      )
       if (result.success) {
+        if (values.terms && !termsAccepted) {
+          try {
+            window.localStorage.setItem(
+              TERMS_KEY,
+              JSON.stringify({ version: '1.0', acceptedAt: Date.now() })
+            )
+          } catch {
+            // Storage is optional; the checkbox reappears next sign-in.
+          }
+        }
         navigate('/dashboard', { replace: true })
         return
       }
@@ -113,6 +146,63 @@ const Login: React.FC = () => {
           {...register('password')}
         />
 
+        {!termsAccepted && (
+          <div className="space-y-1.5 pt-0.5">
+            <label
+              htmlFor="terms"
+              className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-muted-foreground"
+            >
+              <input
+                type="checkbox"
+                id="terms"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-strong accent-emerald-600"
+                aria-invalid={errors.terms ? 'true' : 'false'}
+                {...register('terms')}
+              />
+              <span>
+                I agree to the{' '}
+                <Link
+                  to="/terms"
+                  className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
+                >
+                  Terms &amp; Conditions
+                </Link>{' '}
+                and{' '}
+                <Link
+                  to="/cookies"
+                  className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
+                >
+                  Cookie Policy
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.terms && (
+              <p
+                role="alert"
+                className="text-xs font-medium text-red-600 dark:text-red-400"
+              >
+                {errors.terms.message}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between pt-0.5">
+          <label
+            htmlFor="remember"
+            className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
+          >
+            <input
+              type="checkbox"
+              id="remember"
+              className="h-4 w-4 rounded border-border-strong accent-emerald-600"
+              {...register('remember')}
+            />
+            Remember me on this device
+          </label>
+        </div>
+
         <Button type="submit" size="lg" className="mt-1.5 w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Signing in…' : 'Sign in'}
         </Button>
@@ -136,6 +226,24 @@ const Login: React.FC = () => {
           className="font-medium text-accent-emerald-text underline-offset-4 transition-colors hover:underline"
         >
           Create account
+        </Link>
+      </p>
+
+      <p className="mt-4 text-center text-[11px] text-muted-foreground">
+        <Link
+          to="/terms"
+          className="transition-colors hover:text-foreground"
+        >
+          Terms &amp; Conditions
+        </Link>
+        <span className="mx-2 text-border-strong" aria-hidden="true">
+          ·
+        </span>
+        <Link
+          to="/cookies"
+          className="transition-colors hover:text-foreground"
+        >
+          Cookie Policy
         </Link>
       </p>
     </div>

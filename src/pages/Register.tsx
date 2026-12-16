@@ -174,8 +174,14 @@ const Register: React.FC = () => {
               {...register('acknowledge')}
             />
             <span>
-              I agree to the workspace terms and understand accounts are stored in local
-              development memory only.
+              I agree to the{' '}
+              <Link
+                to="/terms"
+                className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
+              >
+                workspace terms
+              </Link>{' '}
+              and understand accounts are stored in local development memory only.
             </span>
           </label>
           {errors.acknowledge && (
@@ -209,6 +215,18 @@ const Register: React.FC = () => {
           className="font-medium text-accent-emerald-text underline-offset-4 transition-colors hover:underline"
         >
           Sign in
+        </Link>
+      </p>
+
+      <p className="mt-4 text-center text-[11px] text-muted-foreground">
+        <Link to="/terms" className="transition-colors hover:text-foreground">
+          Terms &amp; Conditions
+        </Link>
+        <span className="mx-2 text-border-strong" aria-hidden="true">
+          ·
+        </span>
+        <Link to="/cookies" className="transition-colors hover:text-foreground">
+          Cookie Policy
         </Link>
       </p>
     </div>

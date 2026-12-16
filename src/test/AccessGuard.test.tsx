@@ -27,8 +27,23 @@ function renderApp(initialEntries: string[] = ['/']) {
 async function signInAsAdmin(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/username or email/i), 'admin')
   await user.type(screen.getByLabelText(/^password$/i), 'testpass123')
+
+  // First sign-in shows the Terms & Conditions agreement checkbox.
+  const terms = screen.queryByRole('checkbox', { name: /terms & conditions/i })
+  if (terms && !(terms as HTMLInputElement).checked) await user.click(terms)
+
   await user.click(screen.getByRole('button', { name: /sign in/i }))
   await screen.findByRole('heading', { name: /^dashboard$/i })
+
+  // First authenticated load shows the cookie consent prompt — accept it so the
+  // app shell is interactive for the rest of the test.
+  const consent = screen.queryByRole('dialog')
+  if (consent) {
+    await user.click(within(consent).getByRole('button', { name: /accept all cookies/i }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  }
 }
 
 describe('AccessGuard Phase 1 Frontend', () => {
@@ -163,5 +178,42 @@ describe('AccessGuard Phase 1 Frontend', () => {
     expect(
       await screen.findByRole('heading', { name: /sign in to accessguard/i })
     ).toBeInTheDocument()
+  })
+
+  it('remember me persists a signed demo token and rejects tampering', async () => {
+    const user = userEvent.setup()
+    const first = renderApp(['/login'])
+
+    await user.type(screen.getByLabelText(/username or email/i), 'admin')
+    await user.type(screen.getByLabelText(/^password$/i), 'testpass123')
+    await user.click(screen.getByRole('checkbox', { name: /terms & conditions/i }))
+    await user.click(screen.getByRole('checkbox', { name: /remember me/i }))
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+    await screen.findByRole('heading', { name: /^dashboard$/i })
+
+    const consent = screen.queryByRole('dialog')
+    if (consent) {
+      await user.click(within(consent).getByRole('button', { name: /accept all cookies/i }))
+    }
+
+    // Remember me -> signed demo token in localStorage, plain tab session unused.
+    const token = window.localStorage.getItem('accessguard_remember_me')
+    expect(token).toMatch(/^v1\.[\w-]+\.[\w-]+$/)
+    expect(window.sessionStorage.getItem('accessguard_mock_user')).toBeNull()
+    first.unmount()
+
+    // Tampering with the stored token invalidates the remembered session.
+    const tampered = `${token!.slice(0, -2)}${token!.endsWith('ab') ? 'cd' : 'ab'}`
+    window.localStorage.setItem('accessguard_remember_me', tampered)
+    const second = renderApp(['/dashboard'])
+    expect(
+      await screen.findByRole('heading', { name: /sign in to accessguard/i })
+    ).toBeInTheDocument()
+    second.unmount()
+
+    // The intact token restores the session on a fresh load.
+    window.localStorage.setItem('accessguard_remember_me', token!)
+    renderApp(['/dashboard'])
+    expect(await screen.findByRole('heading', { name: /^dashboard$/i })).toBeInTheDocument()
   })
 })

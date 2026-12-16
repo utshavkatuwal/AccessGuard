@@ -27,7 +27,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({ eyebrow, title, update
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5 sm:px-6">
           <Link
             to={backTo}
-            aria-label={backLabel}
+            aria-label={`AccessGuard — ${backLabel}`}
             className="rounded-md py-1 focus-visible:outline-2"
           >
             <AccessGuardLogo size="sm" />

@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { Card } from '@/components/panels/Card'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -174,6 +175,23 @@ const Settings: React.FC = () => {
           <div className="spec-row">
             <dt>Backend integration</dt>
             <dd>Phase 1 · Mock adapter</dd>
+          </div>
+          <div className="spec-row">
+            <dt>Legal</dt>
+            <dd className="flex gap-3">
+              <Link
+                to="/terms"
+                className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
+              >
+                Terms &amp; Conditions
+              </Link>
+              <Link
+                to="/cookies"
+                className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
+              >
+                Cookie Policy
+              </Link>
+            </dd>
           </div>
         </dl>
       </Card>

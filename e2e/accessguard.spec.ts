@@ -19,12 +19,18 @@ test.describe('AccessGuard E2E & Accessibility', () => {
     const loginAxe = await new AxeBuilder({ page }).analyze()
     expect(loginAxe.violations).toEqual([])
 
-    // Sign in
+    // Sign in (first run: accept the Terms & Conditions agreement)
     await page.getByLabel(/username or email/i).fill('admin')
     await page.getByLabel(/^password$/i).fill('demo-pass-123')
+    await page.getByRole('checkbox', { name: /terms & conditions/i }).check()
     await page.getByRole('button', { name: /sign in/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard$/)
+
+    // First authenticated load: cookie consent prompt appears before anything else
+    await page.getByRole('button', { name: /accept all cookies/i }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
     await expect(page.getByText(/no scans have been run yet\./i)).toBeVisible()
 
     // Axe on Dashboard
