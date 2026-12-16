@@ -21,11 +21,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center gap-2 rounded-md font-medium tracking-[-0.005em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-emerald disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px'
+      'inline-flex items-center justify-center gap-2 rounded-md font-medium tracking-[-0.005em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-emerald-text disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px'
 
     const variantStyles = {
       primary:
-        'bg-accent-emerald-dark text-white shadow-[0_1px_2px_0_rgba(4,120,87,0.35)] hover:bg-accent-emerald active:bg-[#046c4e] dark:bg-[#059669] dark:hover:bg-[#10b981] dark:active:bg-[#047857] dark:text-white',
+        'bg-[#047857] text-white shadow-[0_1px_2px_0_rgba(4,120,87,0.35)] hover:bg-[#07815e] active:bg-[#056049] dark:bg-[#047857] dark:hover:bg-[#07815e] dark:active:bg-[#056049] dark:text-white',
       secondary:
         'border border-border-strong bg-card text-foreground hover:bg-muted active:bg-muted',
       ghost:
