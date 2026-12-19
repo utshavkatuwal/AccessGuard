@@ -3,6 +3,13 @@ node_modules/
 dist/
 dist-ssr/
 
+# Python (backend)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
 # Environment & local files
 .env
 .env.*
