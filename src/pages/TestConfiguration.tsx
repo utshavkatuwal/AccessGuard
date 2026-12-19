@@ -1,5 +1,5 @@
 import React from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Play, Save, ShieldAlert } from 'lucide-react'
@@ -11,6 +11,10 @@ import { Textarea } from '@/components/forms/Textarea'
 import { Badge } from '@/components/data-display/Badge'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useToast } from '@/components/feedback/Toast'
+import {
+  WorkspaceErrorPlate,
+  WorkspaceLoading,
+} from '@/components/feedback/WorkspaceStates'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 
 const testConfigSchema = z.object({
@@ -27,7 +31,7 @@ const testConfigSchema = z.object({
   allowedPaths: z.string().trim().min(1, 'Specify at least one allowed path pattern'),
   excludedPaths: z.string().trim(),
   selectedIdentityIds: z
-    .array(z.number())
+    .array(z.string())
     .min(1, 'Select at least one test identity'),
   selectedRoleIds: z.array(z.string()).min(1, 'Select at least one role'),
   policyMode: z.enum([
@@ -44,17 +48,27 @@ type TestConfigFormValues = z.infer<typeof testConfigSchema>
 
 const TestConfiguration: React.FC = () => {
   const { showToast } = useToast()
-  const { projects, identities, roles, testConfig, updateTestConfig } = useWorkspace()
+  const {
+    projects,
+    identities,
+    roles,
+    testConfig,
+    updateTestConfig,
+    saveTargetConfig,
+    status,
+    error,
+    reload,
+  } = useWorkspace()
 
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<TestConfigFormValues>({
     resolver: zodResolver(testConfigSchema),
     defaultValues: {
-      projectId: testConfig.projectId ? String(testConfig.projectId) : '',
+      projectId: testConfig.projectId ?? '',
       authorizedTargetUrl: testConfig.authorizedTargetUrl,
       targetScope: testConfig.targetScope,
       allowedPaths: testConfig.allowedPaths,
@@ -66,9 +80,20 @@ const TestConfiguration: React.FC = () => {
     },
   })
 
-  const onSubmit = (values: TestConfigFormValues) => {
+  // Identity/role pickers follow the selected project.
+  const selectedProjectId = useWatch({ control, name: 'projectId' })
+  const scopedIdentities = selectedProjectId
+    ? identities.filter((identity) => identity.projectId === selectedProjectId)
+    : identities
+  const scopedRoles = selectedProjectId
+    ? roles.filter((role) => role.projectId === selectedProjectId)
+    : roles
+
+  const onSubmit = async (values: TestConfigFormValues) => {
+    // Policy selections belong to the future test-run record and stay in this
+    // browser; the target scope persists to the project's target config.
     updateTestConfig({
-      projectId: values.projectId ? Number(values.projectId) : null,
+      projectId: values.projectId || null,
       authorizedTargetUrl: values.authorizedTargetUrl,
       targetScope: values.targetScope,
       allowedPaths: values.allowedPaths,
@@ -79,7 +104,57 @@ const TestConfiguration: React.FC = () => {
       requireExplicitConfirmation: values.requireExplicitConfirmation,
       updatedAt: new Date().toISOString(),
     })
-    showToast('Assessment configuration saved to local Phase 1 state')
+
+    if (!values.projectId) {
+      showToast(
+        'Policy selections saved locally — select a project to store the target configuration.',
+        'info'
+      )
+      return
+    }
+
+    try {
+      const project = projects.find((p) => p.id === values.projectId)
+      await saveTargetConfig(values.projectId, {
+        targetName: project ? `${project.name} target` : 'Target',
+        baseUrl: values.authorizedTargetUrl,
+        targetScope: values.targetScope,
+        allowedPaths: values.allowedPaths,
+        excludedPaths: values.excludedPaths,
+      })
+      showToast('Target configuration saved to your account')
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : 'Could not save the target configuration.',
+        'error'
+      )
+    }
+  }
+
+  if (status === 'loading') {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Test Configuration"
+          description="Define authorized target allowlists, path exclusions, and authorization policy inputs for future security runs."
+        />
+        <WorkspaceLoading label="Loading configuration…" />
+      </div>
+    )
+  }
+
+  if (status === 'error' && error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Test Configuration"
+          description="Define authorized target allowlists, path exclusions, and authorization policy inputs for future security runs."
+        />
+        <WorkspaceErrorPlate error={error} onRetry={reload} />
+      </div>
+    )
   }
 
   return (
@@ -88,8 +163,8 @@ const TestConfiguration: React.FC = () => {
         title="Test Configuration"
         description="Define authorized target allowlists, path exclusions, and authorization policy inputs for future security runs."
         badge={
-          <Badge variant="mock" dot>
-            Execution Unavailable in Phase 1
+          <Badge variant="slate" dot>
+            Execution not connected
           </Badge>
         }
       />
@@ -99,8 +174,9 @@ const TestConfiguration: React.FC = () => {
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             Configuration foundation only — AccessGuard does not send outbound requests,
-            crawl endpoints, or run active security tests in Phase 1. Only configure systems
-            you own or have explicit written permission to assess.
+            crawl endpoints, or run active security tests in this build. Test execution
+            arrives with the future scanner service. Only configure systems you own or
+            have explicit written permission to assess.
           </p>
         </div>
       </div>
@@ -108,7 +184,7 @@ const TestConfiguration: React.FC = () => {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Target & Scope Configuration */}
-          <Card className="space-y-4 p-5 sm:p-6 lg:col-span-7">
+          <Card variant="titanium" className="space-y-4 p-5 sm:p-6 lg:col-span-7">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
                 Target &amp; Scope Boundaries
@@ -193,12 +269,14 @@ const TestConfiguration: React.FC = () => {
                 control={control}
                 render={({ field }) => (
                   <div className="space-y-2 rounded-md border border-border-muted bg-background/40 p-3">
-                    {identities.length === 0 ? (
+                    {scopedIdentities.length === 0 ? (
                       <p className="text-xs text-muted-foreground">
-                        No test identities available. Add identities under Users &amp; Roles.
+                        {selectedProjectId
+                          ? 'No test identities in this project yet. Add them under Users & Roles.'
+                          : 'No test identities available. Add identities under Users & Roles.'}
                       </p>
                     ) : (
-                      identities.map((identity) => {
+                      scopedIdentities.map((identity) => {
                         const checked = field.value.includes(identity.id)
                         return (
                           <label
@@ -248,7 +326,14 @@ const TestConfiguration: React.FC = () => {
                 control={control}
                 render={({ field }) => (
                   <div className="space-y-2 rounded-md border border-border-muted bg-background/40 p-3">
-                    {roles.map((role) => {
+                    {scopedRoles.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        {selectedProjectId
+                          ? 'No roles in this project yet — they are seeded when a project is created.'
+                          : 'Select a project to see its roles.'}
+                      </p>
+                    ) : (
+                      scopedRoles.map((role) => {
                       const checked = field.value.includes(role.id)
                       return (
                         <label
@@ -277,7 +362,7 @@ const TestConfiguration: React.FC = () => {
                           </span>
                         </label>
                       )
-                    })}
+                    }))}
                   </div>
                 )}
               />
@@ -315,8 +400,9 @@ const TestConfiguration: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-muted bg-card px-5 py-4">
           <p className="text-xs text-muted-foreground">
-            Saved configurations remain in local browser memory until the Phase 2 API is
-            connected.
+            Target scope and paths save to your account when a project is
+            selected. Policy selections stay in this browser until test runs
+            ship.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -324,14 +410,19 @@ const TestConfiguration: React.FC = () => {
               variant="secondary"
               size="md"
               disabled
-              title="Security test execution is unavailable in Phase 1"
+              title="Security test execution ships with the scanner service"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              Run Assessment (Phase 2)
+              Run Assessment (coming soon)
             </Button>
-            <Button type="submit" variant="primary" size="md">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={isSubmitting}
+            >
               <Save className="h-4 w-4" aria-hidden="true" />
-              Save Configuration
+              {isSubmitting ? 'Saving…' : 'Save Configuration'}
             </Button>
           </div>
         </div>
