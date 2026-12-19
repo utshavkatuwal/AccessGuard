@@ -20,6 +20,10 @@ import { Drawer } from '@/components/display/Drawer'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { useToast } from '@/components/feedback/Toast'
 import { PageHeader } from '@/components/layout/PageHeader'
+import {
+  WorkspaceErrorPlate,
+  WorkspaceLoading,
+} from '@/components/feedback/WorkspaceStates'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import type { Project } from '@/types'
 
@@ -59,7 +63,9 @@ const Projects: React.FC = () => {
   const { showToast } = useToast()
   const {
     projects,
-    preferences,
+    status,
+    error,
+    reload,
     createProject,
     updateProject,
     deleteProject,
@@ -94,22 +100,29 @@ const Projects: React.FC = () => {
     },
   })
 
-  const handleCreate = (values: ProjectFormValues) => {
-    const created = createProject({
-      name: values.name,
-      description: values.description,
-      targetUrl: values.targetUrl,
-      environment: values.environment,
-      scopeSummary: values.scopeSummary,
-    })
-    createForm.reset({
-      name: '',
-      description: '',
-      targetUrl: '',
-      environment: 'Sandbox',
-      scopeSummary: '/api/*',
-    })
-    showToast(`Project "${created.name}" created`)
+  const handleCreate = async (values: ProjectFormValues) => {
+    try {
+      const created = await createProject({
+        name: values.name,
+        description: values.description,
+        targetUrl: values.targetUrl || null,
+        environment: values.environment,
+        scopeSummary: values.scopeSummary,
+      })
+      createForm.reset({
+        name: '',
+        description: '',
+        targetUrl: '',
+        environment: 'Sandbox',
+        scopeSummary: '/api/*',
+      })
+      showToast(`Project "${created.name}" created`)
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not create the project.',
+        'error'
+      )
+    }
   }
 
   const startEdit = (project: Project) => {
@@ -117,34 +130,48 @@ const Projects: React.FC = () => {
     editForm.reset({
       name: project.name,
       description: project.description,
-      targetUrl: project.targetUrl,
+      targetUrl: project.targetUrl ?? '',
       environment: project.environment,
       scopeSummary: project.scopeSummary,
     })
   }
 
-  const handleSaveEdit = (values: ProjectFormValues) => {
+  const handleSaveEdit = async (values: ProjectFormValues) => {
     if (!editingProject) return
-    updateProject(editingProject.id, values)
-    if (selectedProject?.id === editingProject.id) {
-      setSelectedProject({ ...editingProject, ...values })
+    try {
+      await updateProject(editingProject.id, {
+        ...values,
+        targetUrl: values.targetUrl || null,
+      })
+      showToast(`Project "${values.name}" updated`)
+      setEditingProject(null)
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not save the changes.',
+        'error'
+      )
     }
-    showToast(`Project "${values.name}" updated`)
-    setEditingProject(null)
   }
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!confirmTarget) return
-    if (confirmTarget.type === 'all') {
-      clearProjects()
-      setEditingProject(null)
-      setSelectedProject(null)
-      showToast('All mock projects cleared', 'info')
-    } else {
-      deleteProject(confirmTarget.project.id)
-      if (editingProject?.id === confirmTarget.project.id) setEditingProject(null)
-      if (selectedProject?.id === confirmTarget.project.id) setSelectedProject(null)
-      showToast(`Project "${confirmTarget.project.name}" deleted`, 'info')
+    try {
+      if (confirmTarget.type === 'all') {
+        await clearProjects()
+        setEditingProject(null)
+        setSelectedProject(null)
+        showToast('All projects deleted', 'info')
+      } else {
+        await deleteProject(confirmTarget.project.id)
+        if (editingProject?.id === confirmTarget.project.id) setEditingProject(null)
+        if (selectedProject?.id === confirmTarget.project.id) setSelectedProject(null)
+        showToast(`Project "${confirmTarget.project.name}" deleted`, 'info')
+      }
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not delete the project.',
+        'error'
+      )
     }
     setConfirmTarget(null)
   }
@@ -154,13 +181,6 @@ const Projects: React.FC = () => {
       <PageHeader
         title="Projects"
         description="Manage authorized target applications and prepare future scan boundaries."
-        badge={
-          preferences.showMockBadges ? (
-            <Badge variant="mock" dot>
-              Development Mock Store
-            </Badge>
-          ) : undefined
-        }
         actions={
           <Button
             variant="ghost"
@@ -175,7 +195,7 @@ const Projects: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Project list */}
-        <Card className="p-5 sm:p-6 lg:col-span-7">
+        <Card variant="titanium" className="p-5 sm:p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground">
               Workspace Projects{' '}
@@ -185,15 +205,22 @@ const Projects: React.FC = () => {
             </h2>
           </div>
 
-          {projects.length === 0 ? (
+          {status === 'loading' ? (
+            <WorkspaceLoading label="Loading projects…" />
+          ) : status === 'error' && error ? (
+            <WorkspaceErrorPlate error={error} onRetry={reload} />
+          ) : projects.length === 0 ? (
             <div className="rounded-md border border-dashed border-border-strong px-6 py-10 text-center">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-border-muted bg-muted text-muted-foreground">
                 <FolderKanban className="h-5 w-5" aria-hidden="true" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-foreground">No projects yet</p>
+              <p className="mt-3 text-sm font-semibold text-foreground">
+                No projects have been created.
+              </p>
               <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                Create a project using the form to prepare a target URL and authorization
-                scope. No security testing runs in Phase 1.
+                Create a project to define an authorized target and its scope.
+                Projects are stored in your AccessGuard account and persist
+                between sessions.
               </p>
             </div>
           ) : (
@@ -269,9 +296,6 @@ const Projects: React.FC = () => {
                             {project.name}
                           </button>
                           <Badge variant="slate">{project.environment}</Badge>
-                          {preferences.showMockBadges && (
-                            <Badge variant="mock">Mock</Badge>
-                          )}
                         </div>
 
                         <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
@@ -329,8 +353,8 @@ const Projects: React.FC = () => {
         <Card className="h-fit p-5 sm:p-6 lg:col-span-5">
           <h2 className="text-sm font-semibold text-foreground">Create project</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Register an authorized target structure in session memory. Target scanning is
-            not executed in Phase 1.
+            Define an authorized target and its scope. Records are saved to
+            your account immediately.
           </p>
 
           <form
@@ -350,7 +374,7 @@ const Projects: React.FC = () => {
               type="url"
               placeholder="https://sandbox.example.invalid…"
               spellCheck={false}
-              hint="Prepared for Phase 2 target allowlisting."
+              hint="Stored as configuration only — no request is ever sent to it."
               error={createForm.formState.errors.targetUrl?.message}
               {...createForm.register('targetUrl')}
             />
@@ -396,7 +420,7 @@ const Projects: React.FC = () => {
         {selectedProject && (
           <div className="space-y-5 text-sm">
             <div className="rounded-md border border-border-muted bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
-              Phase 1 mock project record. No live scans or HTTP requests have been run
+              Saved configuration — no scans or HTTP requests have been run
               against this target.
             </div>
 
@@ -455,13 +479,13 @@ const Projects: React.FC = () => {
         open={confirmTarget !== null}
         title={
           confirmTarget?.type === 'all'
-            ? 'Clear all mock projects?'
+            ? 'Delete all projects?'
             : `Delete "${confirmTarget?.project.name}"?`
         }
         description={
           confirmTarget?.type === 'all'
-            ? 'This removes all projects currently stored in your Phase 1 session state.'
-            : 'This removes the project from your Phase 1 session state. You can recreate it at any time.'
+            ? 'This permanently deletes every project in your account, along with its targets, test identities, and roles.'
+            : 'This permanently deletes the project and everything stored inside it. You can recreate it at any time.'
         }
         confirmLabel={confirmTarget?.type === 'all' ? 'Clear all' : 'Delete project'}
         onConfirm={handleConfirmDelete}
