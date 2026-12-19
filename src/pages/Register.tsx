@@ -7,6 +7,7 @@ import { Eye, EyeOff, Info } from 'lucide-react'
 import { Input } from '@/components/forms/Input'
 import { Button } from '@/components/actions/Button'
 import { useAuth } from '@/contexts/AuthContext'
+import { isBackendConfigured } from '@/config/api'
 
 const registerSchema = z
   .object({
@@ -20,7 +21,7 @@ const registerSchema = z
     password: z.string().min(8, 'Password must be at least 8 characters'),
     confirmPassword: z.string().min(1, 'Confirm your password'),
     acknowledge: z.boolean().refine((val) => val, {
-      message: 'Confirm that you understand this uses local mock storage',
+      message: 'Confirm that you accept the workspace terms',
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -33,6 +34,10 @@ type RegisterValues = z.infer<typeof registerSchema>
 const Register: React.FC = () => {
   const navigate = useNavigate()
   const { register: registerUser } = useAuth()
+
+  // Account creation requires a configured backend; without one the form stays
+  // visible but disabled and no local account store exists.
+  const backendReady = isBackendConfigured()
 
   const [formError, setFormError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
@@ -77,13 +82,27 @@ const Register: React.FC = () => {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
           Create your account
-        </h2>
+        </h1>
         <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-          Set up a local workspace operator profile to explore AccessGuard.
+          Create an operator account for your AccessGuard workspace.
         </p>
       </div>
+
+      {!backendReady && (
+        <div
+          className="plate mb-5 flex items-start gap-2.5 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground"
+          role="status"
+        >
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p>
+            The backend is not connected to this build, so account creation is disabled.
+            No accounts are stored in this browser. Registration is enabled automatically
+            once the FastAPI service is configured through VITE_API_BASE_URL.
+          </p>
+        </div>
+      )}
 
       {formError && (
         <div
@@ -95,6 +114,7 @@ const Register: React.FC = () => {
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <fieldset disabled={!backendReady} className="space-y-4">
         <Input
           label="Username"
           type="text"
@@ -181,7 +201,14 @@ const Register: React.FC = () => {
               >
                 workspace terms
               </Link>{' '}
-              and understand accounts are stored in local development memory only.
+              and{' '}
+              <Link
+                to="/cookies"
+                className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
+              >
+                Cookie Policy
+              </Link>
+              .
             </span>
           </label>
           {errors.acknowledge && (
@@ -199,14 +226,8 @@ const Register: React.FC = () => {
         >
           {isSubmitting ? 'Creating account…' : 'Create account'}
         </Button>
+        </fieldset>
       </form>
-
-      <div className="plate mt-5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-        <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <p>Development mock registration — no data is sent to a remote server.</p>
-        </div>
-      </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have an account?{' '}

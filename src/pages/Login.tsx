@@ -7,6 +7,7 @@ import { Eye, EyeOff, Info } from 'lucide-react'
 import { Input } from '@/components/forms/Input'
 import { Button } from '@/components/actions/Button'
 import { useAuth } from '@/contexts/AuthContext'
+import { isBackendConfigured } from '@/config/api'
 
 // localStorage key recording that the Terms & Conditions were accepted at sign-in,
 // so the agreement checkbox only appears on the first sign-in.
@@ -23,7 +24,6 @@ const readTermsAccepted = (): boolean => {
 const loginSchema = z.object({
   username: z.string().trim().min(1, 'Enter your username or email address'),
   password: z.string().min(1, 'Enter your password'),
-  remember: z.boolean(),
   terms: z.boolean().refine((accepted) => accepted, {
     message: 'You must accept the Terms & Conditions to sign in',
   }),
@@ -36,6 +36,10 @@ const Login: React.FC = () => {
   const navigate = useNavigate()
   const { login } = useAuth()
   const locationState = location.state as { registered?: boolean; username?: string } | null
+
+  // Sign-in requires a configured backend. Without one the form stays visible
+  // but disabled — no credentials are accepted and no local session is created.
+  const backendReady = isBackendConfigured()
 
   const [formError, setFormError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
@@ -51,7 +55,6 @@ const Login: React.FC = () => {
     defaultValues: {
       username: locationState?.username ?? '',
       password: '',
-      remember: false,
       terms: termsAccepted,
     },
   })
@@ -59,17 +62,15 @@ const Login: React.FC = () => {
   const onSubmit = async (values: LoginValues) => {
     setFormError(null)
     try {
-      const result = await login(
-        { username: values.username, password: values.password },
-        { remember: values.remember }
-      )
+      const result = await login({
+        username: values.username,
+        password: values.password,
+      })
       if (result.success) {
         if (values.terms && !termsAccepted) {
           try {
-            window.localStorage.setItem(
-              TERMS_KEY,
-              JSON.stringify({ version: '1.0', acceptedAt: Date.now() })
-            )
+            // Marker only — no timestamp is generated during render.
+            window.localStorage.setItem(TERMS_KEY, JSON.stringify({ version: '1.0' }))
           } catch {
             // Storage is optional; the checkbox reappears next sign-in.
           }
@@ -86,9 +87,9 @@ const Login: React.FC = () => {
   return (
     <div>
       <div className="mb-7">
-        <h2 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
           Sign in to AccessGuard
-        </h2>
+        </h1>
         <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
           Enter your workspace credentials to manage targets and authorization tests.
         </p>
@@ -99,7 +100,21 @@ const Login: React.FC = () => {
           className="mb-5 rounded-md border border-emerald-600/25 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-950/30 dark:text-emerald-300"
           role="status"
         >
-          Account created in the local mock store. Sign in to continue.
+          Account created. Sign in to continue.
+        </div>
+      )}
+
+      {!backendReady && (
+        <div
+          className="plate mb-5 flex items-start gap-2.5 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground"
+          role="status"
+        >
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p>
+            The backend is not connected to this build, so sign-in is disabled and no
+            demo credentials exist. Authentication is enabled automatically once the
+            FastAPI service is configured through VITE_API_BASE_URL.
+          </p>
         </div>
       )}
 
@@ -113,10 +128,11 @@ const Login: React.FC = () => {
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <fieldset disabled={!backendReady} className="space-y-4">
         <Input
           label="Username or email"
           type="text"
-          placeholder="admin or name@company.com…"
+          placeholder="name@company.com…"
           autoComplete="username"
           spellCheck={false}
           error={errors.username?.message}
@@ -188,36 +204,11 @@ const Login: React.FC = () => {
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-0.5">
-          <label
-            htmlFor="remember"
-            className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
-          >
-            <input
-              type="checkbox"
-              id="remember"
-              className="h-4 w-4 rounded border-border-strong accent-emerald-600"
-              {...register('remember')}
-            />
-            Remember me on this device
-          </label>
-        </div>
-
         <Button type="submit" size="lg" className="mt-1.5 w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Signing in…' : 'Sign in'}
         </Button>
+        </fieldset>
       </form>
-
-      <div className="plate mt-6 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-        <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <p>
-            Development-only mock authentication — no backend session is created. Use
-            username <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">admin</code>{' '}
-            with any password.
-          </p>
-        </div>
-      </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{' '}
