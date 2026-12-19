@@ -78,10 +78,10 @@ export const CookieConsent: React.FC = () => {
           id="cookie-consent-description"
           className="mt-3 text-xs leading-relaxed text-muted-foreground"
         >
-          AccessGuard keeps your mock sign-in session, theme, and workspace preferences in
-          this browser so the workbench works the way you configured it. This Phase 1
-          demo sets no tracking or advertising cookies, loads no third-party scripts, and
-          never sends data to a server.
+          AccessGuard keeps your sign-in session, theme, and workspace preferences in
+          this browser so the workbench works the way you configured it. Sign-in uses
+          two cookies on the AccessGuard origin — no tracking or advertising cookies,
+          no third-party scripts, and no analytics.
         </p>
 
         <ul className="mt-3 space-y-1.5 border-t border-border-muted pt-3 text-[11px] leading-relaxed text-muted-foreground">
@@ -90,9 +90,9 @@ export const CookieConsent: React.FC = () => {
             <span>Session, security, theme, and interface preferences — always on.</span>
           </li>
           <li className="flex items-baseline gap-2">
-            <span className="font-mono text-[10px] text-foreground">Remember me</span>
+            <span className="font-mono text-[10px] text-foreground">Optional</span>
             <span>
-              A 30-day signed demo token, only when you opt in at sign-in.
+              Nothing else — no analytics, advertising, or session-replay identifiers.
             </span>
           </li>
         </ul>

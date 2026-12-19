@@ -10,17 +10,18 @@ interface Row {
 
 const storageRows: Row[] = [
   {
-    key: 'accessguard_mock_user',
-    where: 'Session storage',
-    purpose: 'Keeps you signed in to the mock session for this browser tab.',
-    duration: 'Until the tab closes or you sign out',
+    key: 'accessguard_session',
+    where: 'HTTP cookie',
+    purpose:
+      'Sign-in session. Sent only to the AccessGuard backend, HttpOnly (not readable by scripts), SameSite=Lax. The server stores only a hash of the token.',
+    duration: '7 days, or until you sign out',
   },
   {
-    key: 'accessguard_remember_me',
-    where: 'Local storage',
+    key: 'accessguard_csrf',
+    where: 'HTTP cookie',
     purpose:
-      'Signed, expiring demo token used only when “Remember me” is selected at sign-in. Re-verified on every load; tampered or expired tokens are discarded.',
-    duration: '30 days or until sign out',
+      'Cross-site request forgery protection. Readable by this frontend so it can echo the value in the X-CSRF-Token header on state-changing requests. SameSite=Lax.',
+    duration: '7 days, or until you sign out',
   },
   {
     key: 'accessguard_cookie_consent',
@@ -49,7 +50,7 @@ const storageRows: Row[] = [
   {
     key: 'accessguard-workspace-preferences',
     where: 'Local storage',
-    purpose: 'Interface preferences such as compact table rows and mock-data badges.',
+    purpose: 'Interface preferences such as compact table rows.',
     duration: 'Until changed or site data is cleared',
   },
 ]
@@ -59,20 +60,24 @@ const Cookies: React.FC = () => {
     <LegalLayout
       eyebrow="AccessGuard · Legal"
       title="Cookie Policy"
-      updated="16 December 2026"
+      updated="19 December 2026"
     >
       <div className="plate px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        This Phase 1 demo does not use tracking, advertising, or analytics cookies. It
-        loads no third-party scripts and makes no network requests to any target or
-        telemetry service. Everything below is stored locally in your browser.
+        AccessGuard uses two cookies for sign-in and CSRF protection on its own
+        origin, plus local storage for interface preferences. It sets no tracking,
+        advertising, or analytics cookies, loads no third-party scripts, and sends
+        no telemetry. Everything below is stored in your browser or set by the
+        AccessGuard backend.
       </div>
 
       <section>
         <h2 className="text-sm font-semibold text-foreground">1. What we store</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Browsers distinguish HTTP cookies from local and session storage. This
-          application uses only the storage entries listed here — collectively referred
-          to as “cookies” in this policy.
+          application uses exactly the entries listed here — collectively referred
+          to as “cookies” in this policy. The two HTTP cookies are set by the
+          AccessGuard backend on its own origin and are never sent to any other
+          service.
         </p>
 
         <div className="panel mt-4 overflow-hidden">
@@ -135,8 +140,8 @@ const Cookies: React.FC = () => {
               —
             </span>
             <span>
-              No real credentials — the demo accepts any password for the built-in
-              account, and passwords are never persisted.
+              No passwords or session tokens in JavaScript-readable storage — the
+              session cookie is HttpOnly and the server keeps only its hash.
             </span>
           </li>
         </ul>
@@ -149,8 +154,7 @@ const Cookies: React.FC = () => {
             The consent prompt shown on first sign-in lets you accept all storage or keep
             essential storage only. Both options keep the essential entries listed above
             — sign-in, theming, and preferences cannot function without them — and record
-            your preference so future versions of the app can honor it. The optional
-            “Remember me” token is created only if you select it at sign-in.
+            your preference so future versions of the app can honor it.
           </p>
           <p>
             You can clear these entries at any time through your browser's site-data
@@ -162,8 +166,8 @@ const Cookies: React.FC = () => {
       <section>
         <h2 className="text-sm font-semibold text-foreground">4. Updates</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          If Phase 1 introduces new storage entries, the consent prompt and this policy
-          will be updated before those entries are used.
+          If a future release introduces new storage entries, the consent prompt and this
+          policy will be updated before those entries are used.
         </p>
       </section>
     </LegalLayout>

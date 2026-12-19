@@ -21,18 +21,19 @@ const Terms: React.FC = () => {
     <LegalLayout
       eyebrow="AccessGuard · Legal"
       title="Terms & Conditions"
-      updated="16 December 2026"
+      updated="19 December 2026"
     >
       <div className="plate px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        AccessGuard Phase 1 is a development build. It runs entirely in your browser with
-        mock data and has no backend, no scanner service, and no real credential
-        verification. These terms describe how this demo may be used.
+        AccessGuard runs with a local FastAPI backend and PostgreSQL database.
+        Accounts, sessions, and project data are handled server-side; no scanner
+        exists yet and no outbound requests are sent to configured targets.
+        These terms describe how this application may be used.
       </div>
 
       <Section heading="1. Acceptance of terms">
         <p>
-          By creating an account or signing in to this workbench you agree to these Terms
-          &amp; Conditions and to the{' '}
+          By accessing this workbench you agree to these Terms &amp; Conditions and to
+          the{' '}
           <Link
             to="/cookies"
             className="font-medium text-accent-emerald-text underline-offset-4 hover:underline"
@@ -45,14 +46,12 @@ const Terms: React.FC = () => {
 
       <Section heading="2. Accounts and sign-in">
         <p>
-          Authentication is mock-only. The built-in demo account uses the username{' '}
-          <code className="rounded bg-plate px-1.5 py-0.5 font-mono text-[11px] text-foreground">
-            admin
-          </code>{' '}
-          with any password; registered accounts exist only in this browser's memory and
-          are lost when site data is cleared. The “Remember me” option stores a signed,
-          30-day demo token locally so you stay signed in across browser restarts — it is
-          tamper-evident, not a substitute for server-side sessions.
+          Accounts are created through the registration form and validated by the
+          backend. Passwords are hashed with Argon2id and are never stored or
+          returned in readable form. Sign-in establishes a server-managed session
+          held in an HttpOnly cookie; the session token is stored server-side only
+          as a hash. This frontend never validates credentials itself, and no demo
+          accounts, default usernames, or placeholder passwords exist.
         </p>
       </Section>
 
@@ -65,31 +64,35 @@ const Terms: React.FC = () => {
         </p>
       </Section>
 
-      <Section heading="4. Sample and mock data">
+      <Section heading="4. Empty state and stored data">
         <p>
-          All projects, endpoints, identities, findings, and reports shown in Phase 1 are
-          clearly labeled development fixtures. Sample hosts use reserved{' '}
+          This application ships with no projects, endpoints, identities, findings, or
+          reports — every list starts empty and only fills with records you create
+          yourself. Those records are stored in the local PostgreSQL database attached
+          to your account and persist between sessions. Form examples use reserved{' '}
           <code className="rounded bg-plate px-1.5 py-0.5 font-mono text-[11px] text-foreground">
             .invalid
           </code>{' '}
-          domains, no outbound requests are sent, and no synthetic findings or reports are
-          generated. Nothing in this build constitutes a real security assessment.
+          domains, no outbound requests are sent to targets, and no synthetic findings
+          or reports are generated. Nothing in this build constitutes a real security
+          assessment.
         </p>
       </Section>
 
       <Section heading="5. Acceptable use">
         <p>
           Do not attempt to disrupt the application, bypass its access controls, or use it
-          to store real credentials or personal data of third parties. The demo stores
-          only what you enter locally in your browser.
+          to store real credentials or personal data of third parties. Test identities you
+          create are identifiers only — never enter live passwords, tokens, or secrets.
         </p>
       </Section>
 
       <Section heading="6. No warranties">
         <p>
           The application is provided “as is”, without warranty of any kind, express or
-          implied, including fitness for a particular purpose. Phase 1 is a frontend
-          foundation and should not be relied on for production security decisions.
+          implied, including fitness for a particular purpose. This build provides the
+          accounts and configuration foundation and should not be relied on for
+          production security decisions.
         </p>
       </Section>
 
