@@ -1,55 +1,42 @@
-// src/services/workspaceService.ts
-// Clean service adapter boundary between React UI state and data persistence.
-// Phase 1 loads development-only mock fixtures; future Phase 2+ swaps these methods to Native Fetch calls against FastAPI.
+// src/services/workspaceService.ts — Workspace data boundary.
+//
+// Phase 2 replaces these initial-state helpers with fetch calls against the
+// FastAPI API (see src/config/api.ts). Until then the workspace starts
+// genuinely empty: there are no fixtures, no seed records, and nothing falls
+// back to sample data when a request fails.
 
-import {
-  initialMockEndpoints,
-  initialMockIdentities,
-  initialMockProjects,
-  initialMockRoles,
-  initialMockTestConfig,
-} from '@/mock/workspaceData'
 import type {
   Endpoint,
   Project,
-  RoleDefinition,
   TestConfiguration,
   TestIdentity,
 } from '@/types'
 
-export interface ApiClientConfig {
-  baseUrl: string
+export interface WorkspaceSnapshot {
+  projects: Project[]
+  endpoints: Endpoint[]
+  identities: TestIdentity[]
+  testConfiguration: TestConfiguration
 }
 
-const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE_URL ?? ''
-
-export const isBackendConfigured = (): boolean => Boolean(DEFAULT_API_BASE)
-
-/**
- * Placeholder Native Fetch helper prepared for FastAPI backend integration in Phase 2+.
- * Never falls back silently to mock data when a live backend is configured.
- */
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!DEFAULT_API_BASE) {
-    throw new Error('Backend API is not connected in Phase 1.')
-  }
-  const response = await fetch(`${DEFAULT_API_BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  })
-  if (!response.ok) {
-    throw new Error(`Request failed (${response.status})`)
-  }
-  return (await response.json()) as T
+/** Blank policy configuration — no target, no paths, no subjects selected. */
+export const EMPTY_TEST_CONFIGURATION: TestConfiguration = {
+  projectId: null,
+  authorizedTargetUrl: '',
+  targetScope: 'Strict Host',
+  allowedPaths: '',
+  excludedPaths: '',
+  selectedIdentityIds: [],
+  selectedRoleIds: [],
+  policyMode: 'Owner & Role Matrix',
+  requireExplicitConfirmation: false,
+  updatedAt: '',
 }
 
-export const workspaceMockAdapter = {
-  getInitialProjects: (): Project[] => [...initialMockProjects],
-  getInitialEndpoints: (): Endpoint[] => [...initialMockEndpoints],
-  getInitialRoles: (): RoleDefinition[] => [...initialMockRoles],
-  getInitialIdentities: (): TestIdentity[] => [...initialMockIdentities],
-  getInitialTestConfiguration: (): TestConfiguration => ({ ...initialMockTestConfig }),
-}
+/** A fresh, empty workspace: what the application holds before any data exists. */
+export const createEmptyWorkspace = (): WorkspaceSnapshot => ({
+  projects: [],
+  endpoints: [],
+  identities: [],
+  testConfiguration: { ...EMPTY_TEST_CONFIGURATION },
+})
