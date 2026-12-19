@@ -1,12 +1,6 @@
-import { createContext, useContext, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import type { User } from '@/types'
-import {
-  getStoredUser,
-  mockLogin,
-  mockLogout,
-  mockRegister,
-  setStoredUser,
-} from '@/mock/auth'
+import * as authService from '@/services/authService'
 
 interface AuthResult {
   success: boolean
@@ -20,14 +14,18 @@ interface RegisterInput {
   password: string
 }
 
+/** checking = session restore in flight; no redirect decisions yet. */
+export type AuthStatus = 'checking' | 'authenticated' | 'anonymous'
+
 interface AuthContextType {
   user: User | null
-  login: (
-    credentials: { username: string; password: string },
-    options?: { remember?: boolean }
-  ) => Promise<AuthResult>
+  status: AuthStatus
+  login: (credentials: {
+    username: string
+    password: string
+  }) => Promise<AuthResult>
   register: (input: RegisterInput) => Promise<AuthResult>
-  logout: () => void
+  logout: () => Promise<void>
   isAuthenticated: boolean
 }
 
@@ -39,38 +37,89 @@ export const useAuth = () => {
   return ctx
 }
 
+// All authentication happens on the backend. This provider bootstraps the
+// session from the HttpOnly cookie via GET /auth/me, then forwards attempts
+// to the auth service; it never validates credentials itself.
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(() => getStoredUser())
+  const [user, setUser] = useState<User | null>(null)
+  const [status, setStatus] = useState<AuthStatus>('checking')
 
-  const login = async (
-    credentials: { username: string; password: string },
-    options?: { remember?: boolean }
-  ): Promise<AuthResult> => {
-    const result = mockLogin(credentials)
-    if (result.success) {
-      setStoredUser(result.user, options?.remember ?? false)
-      setUser(result.user)
-      return { success: true, user: result.user }
+  useEffect(() => {
+    let cancelled = false
+    authService
+      .me()
+      .then((restored) => {
+        if (cancelled) return
+        setUser(restored)
+        setStatus(restored ? 'authenticated' : 'anonymous')
+      })
+      .catch(() => {
+        // Backend unreachable or errored: treat as signed out. The login
+        // page surfaces the connection problem through its own states.
+        if (cancelled) return
+        setUser(null)
+        setStatus('anonymous')
+      })
+    return () => {
+      cancelled = true
     }
-    return { success: false, error: result.error }
+  }, [])
+
+  const login = async (credentials: {
+    username: string
+    password: string
+  }): Promise<AuthResult> => {
+    try {
+      const signedIn = await authService.login(credentials)
+      setUser(signedIn)
+      setStatus('authenticated')
+      return { success: true, user: signedIn }
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unable to sign in right now. Please try again.',
+      }
+    }
   }
 
   const register = async (input: RegisterInput): Promise<AuthResult> => {
-    const result = mockRegister(input)
-    if (result.success) {
-      return { success: true, user: result.user }
+    try {
+      const created = await authService.register(input)
+      return { success: true, user: created }
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unable to create account right now. Please try again.',
+      }
     }
-    return { success: false, error: result.error }
   }
 
-  const logout = () => {
-    mockLogout()
+  const logout = async (): Promise<void> => {
+    try {
+      await authService.logout()
+    } catch {
+      // Session may already be gone server-side; clear local state regardless.
+    }
     setUser(null)
+    setStatus('anonymous')
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, login, register, logout, isAuthenticated: user !== null }}
+      value={{
+        user,
+        status,
+        login,
+        register,
+        logout,
+        isAuthenticated: status === 'authenticated' && user !== null,
+      }}
     >
       {children}
     </AuthContext.Provider>
