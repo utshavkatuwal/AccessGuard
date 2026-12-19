@@ -16,7 +16,7 @@ const readInitialCollapsed = (): boolean => {
 }
 
 export const AppLayout: React.FC = () => {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, status } = useAuth()
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null)
@@ -41,6 +41,26 @@ export const AppLayout: React.FC = () => {
       }
       return next
     })
+  }
+
+  // Session restore is still in flight: hold the shell so an authenticated
+  // reload doesn't flash the login page before /auth/me answers.
+  if (status === 'checking') {
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center bg-background text-foreground"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <div
+            className="h-6 w-6 animate-spin rounded-full border-2 border-border-strong border-t-accent-emerald-text"
+            aria-hidden="true"
+          />
+          <p className="text-xs text-muted-foreground">Restoring session…</p>
+        </div>
+      </div>
+    )
   }
 
   if (!isAuthenticated) {
