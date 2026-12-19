@@ -5,6 +5,7 @@ import { Card } from '@/components/panels/Card'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
+import { isBackendConfigured } from '@/config/api'
 import packageInfo from '../../package.json'
 
 const themeOptions = [
@@ -129,27 +130,6 @@ const Settings: React.FC = () => {
               className="h-4 w-4 shrink-0 rounded border-border-strong accent-emerald-600"
             />
           </label>
-
-          <label
-            htmlFor="pref-mock-badges"
-            className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-plate"
-          >
-            <div>
-              <span className="block text-sm font-medium text-foreground">
-                Show development mock indicators
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                Display explicit badges next to Phase 1 sample records.
-              </span>
-            </div>
-            <input
-              id="pref-mock-badges"
-              type="checkbox"
-              checked={preferences.showMockBadges}
-              onChange={(e) => updatePreferences({ showMockBadges: e.target.checked })}
-              className="h-4 w-4 shrink-0 rounded border-border-strong accent-emerald-600"
-            />
-          </label>
         </div>
       </Card>
 
@@ -159,8 +139,9 @@ const Settings: React.FC = () => {
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           AccessGuard is a web application security testing platform focused on API
           endpoint discovery and Broken Access Control verification (IDOR/BOLA,
-          horizontal and vertical privilege escalation). This Phase 1 release provides the
-          authenticated frontend foundation without an active backend scanner.
+          horizontal and vertical privilege escalation). This build provides the
+          accounts, sessions, and configuration foundation; the scanner service
+          connects in a later phase.
         </p>
 
         <dl className="mt-4 border-t border-border-muted pt-1">
@@ -174,7 +155,9 @@ const Settings: React.FC = () => {
           </div>
           <div className="spec-row">
             <dt>Backend integration</dt>
-            <dd>Phase 1 · Mock adapter</dd>
+            <dd>
+              {isBackendConfigured() ? 'Connected · FastAPI' : 'Not configured'}
+            </dd>
           </div>
           <div className="spec-row">
             <dt>Legal</dt>

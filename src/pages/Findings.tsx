@@ -42,19 +42,19 @@ const Findings: React.FC = () => {
         title="Findings"
         description="Verified Broken Access Control findings, HTTP evidence, and remediation guidance."
         badge={
-          <Badge variant="mock" dot>
-            Unavailable in Phase 1
+          <Badge variant="slate" dot>
+            Backend not connected
           </Badge>
         }
       />
 
-      <Card className="p-8 text-center sm:p-10">
+      <Card variant="titanium" className="p-8 text-center sm:p-10">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-border-muted bg-muted text-muted-foreground">
           <ShieldAlert className="h-5 w-5" aria-hidden="true" />
         </div>
 
         <h2 className="mt-4 text-lg font-semibold text-foreground">
-          No security findings recorded
+          No findings recorded.
         </h2>
         <p className="mx-auto mt-1.5 max-w-lg text-sm leading-relaxed text-muted-foreground">
           AccessGuard never fabricates vulnerabilities or severity ratings. Findings will

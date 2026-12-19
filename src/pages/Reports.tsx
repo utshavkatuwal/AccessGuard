@@ -15,24 +15,24 @@ const Reports: React.FC = () => {
         title="Reports"
         description="Exportable authorization verification summaries and evidence packages."
         badge={
-          <Badge variant="mock" dot>
-            Unavailable in Phase 1
+          <Badge variant="slate" dot>
+            Backend not connected
           </Badge>
         }
       />
 
-      <Card className="p-8 text-center sm:p-12">
+      <Card variant="titanium" className="p-8 text-center sm:p-12">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-border-muted bg-muted text-muted-foreground">
           <FileText className="h-5 w-5" aria-hidden="true" />
         </div>
 
         <h2 className="mt-4 text-lg font-semibold text-foreground">
-          Security reports are not available yet
+          No reports generated.
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Reports will become available after actual authorization testing functionality is
-          implemented and at least one verified test run completes. No synthetic reports or
-          placeholder downloads are generated in Phase 1.
+          Reports become available after authorization testing is implemented and at
+          least one verified test run completes. No synthetic reports or placeholder
+          downloads are generated.
         </p>
 
         <div className="mt-6 flex justify-center">

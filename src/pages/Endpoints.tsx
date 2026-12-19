@@ -163,9 +163,7 @@ const Endpoints: React.FC = () => {
       risk: values.risk,
       auth: values.auth,
       ownershipRule: values.ownershipRule || 'Not specified',
-      description:
-        values.description ||
-        'Manual Phase 1 sample endpoint — not discovered by automated crawling.',
+      description: values.description,
     })
     form.reset({
       method: 'GET',
@@ -175,7 +173,7 @@ const Endpoints: React.FC = () => {
       ownershipRule: '',
       description: '',
     })
-    showToast(`Added sample endpoint ${created.method} ${created.path}`)
+    showToast(`Added endpoint ${created.method} ${created.path}`)
   }
 
   const rowPad = preferences.compactTables ? 'py-2' : 'py-3'
@@ -184,17 +182,10 @@ const Endpoints: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Endpoints"
-        description="Sample endpoint inventory for testing search, filtering, and inspection. Endpoints shown here have not been discovered by live crawling."
-        badge={
-          preferences.showMockBadges ? (
-            <Badge variant="mock" dot>
-              Development Sample Data
-            </Badge>
-          ) : undefined
-        }
+        description="Endpoint inventory with search, filtering, and inspection. Endpoints appear as they are added manually or discovered by the Phase 2 scanner."
       />
 
-      <Card className="overflow-hidden">
+      <Card variant="titanium" className="overflow-hidden">
         {/* Filter bar */}
         <div className="flex flex-col gap-3 border-b border-border-muted p-4 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
@@ -313,11 +304,6 @@ const Endpoints: React.FC = () => {
                     <td className={`px-4 text-xs text-muted-foreground ${rowPad}`}>
                       <span className="inline-flex items-center gap-2">
                         <span>{endpoint.auth}</span>
-                        {preferences.showMockBadges && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            Mock
-                          </span>
-                        )}
                       </span>
                     </td>
                     <td className={`whitespace-nowrap px-4 text-right ${rowPad}`}>
@@ -349,13 +335,13 @@ const Endpoints: React.FC = () => {
                   <td colSpan={5} className="px-4 py-12 text-center">
                     <p className="text-sm font-semibold text-foreground">
                       {endpoints.length === 0
-                        ? 'No endpoints in workspace'
+                        ? 'No endpoints discovered yet.'
                         : 'No endpoints match these filters'}
                     </p>
                     <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
                       {endpoints.length === 0
-                        ? 'Add a sample endpoint manually below. Automated discovery and API specification import are not available in Phase 1.'
-                        : 'Adjust your search query or reset filters to view sample endpoints.'}
+                        ? 'Add an endpoint manually below. Automated discovery and API specification import connect with the Phase 2 scanner.'
+                        : 'Adjust your search query or reset filters to view your endpoints.'}
                     </p>
                     {hasActiveFilters && endpoints.length > 0 && (
                       <Button
@@ -377,7 +363,7 @@ const Endpoints: React.FC = () => {
 
         <div className="flex items-center justify-between border-t border-border-muted px-4 py-2.5 text-xs text-muted-foreground">
           <span className="font-mono tabular-nums">
-            Showing {filteredAndSorted.length} of {endpoints.length} sample endpoints
+            Showing {filteredAndSorted.length} of {endpoints.length} endpoints
           </span>
           {hasActiveFilters && (
             <button
@@ -393,11 +379,9 @@ const Endpoints: React.FC = () => {
 
       {/* Manual endpoint form */}
       <Card className="p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-foreground">
-          Add sample endpoint manually
-        </h2>
+        <h2 className="text-sm font-semibold text-foreground">Add endpoint manually</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Entries are saved in local session memory only for Phase 1 UI testing.
+          Entries are held in session memory until the Phase 2 API persists them.
         </p>
 
         <form
@@ -423,7 +407,7 @@ const Endpoints: React.FC = () => {
               {...form.register('path')}
             />
 
-            <Select label="Sample Risk Level" {...form.register('risk')}>
+            <Select label="Risk Level" {...form.register('risk')}>
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
               <option value="HIGH">High</option>
@@ -456,7 +440,7 @@ const Endpoints: React.FC = () => {
 
           <Button type="submit" variant="primary" size="md">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add sample endpoint
+            Add endpoint
           </Button>
         </form>
       </Card>
@@ -465,14 +449,14 @@ const Endpoints: React.FC = () => {
       <Drawer
         open={selectedEndpoint !== null}
         title={selectedEndpoint ? `${selectedEndpoint.method} ${selectedEndpoint.path}` : ''}
-        subtitle="Sample Endpoint Specification"
+        subtitle="Endpoint Specification"
         onClose={() => setSelectedEndpoint(null)}
       >
         {selectedEndpoint && (
           <div className="space-y-5 text-sm">
             <div className="rounded-md border border-border-muted bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
-              Development mock record — not discovered from live traffic or verified by a
-              scanner run.
+              Manual entry — not discovered from live traffic or verified by a scanner
+              run.
             </div>
 
             <dl className="space-y-4">
@@ -486,9 +470,7 @@ const Endpoints: React.FC = () => {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Sample Risk Label
-                  </dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Risk Level</dt>
                   <dd className="mt-1">
                     <Badge variant={riskBadgeVariant[selectedEndpoint.risk]} mono dot>
                       {selectedEndpoint.risk}
@@ -523,7 +505,7 @@ const Endpoints: React.FC = () => {
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">Description</dt>
                 <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {selectedEndpoint.description}
+                  {selectedEndpoint.description || 'No notes provided.'}
                 </dd>
               </div>
             </dl>
@@ -533,10 +515,10 @@ const Endpoints: React.FC = () => {
 
       <ConfirmDialog
         open={confirmDelete !== null}
-        title="Remove sample endpoint?"
+        title="Remove endpoint?"
         description={
           confirmDelete
-            ? `Remove ${confirmDelete.method} ${confirmDelete.path} from your Phase 1 session inventory?`
+            ? `Remove ${confirmDelete.method} ${confirmDelete.path} from your session inventory?`
             : ''
         }
         confirmLabel="Remove endpoint"

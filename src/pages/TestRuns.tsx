@@ -15,8 +15,8 @@ const TestRuns: React.FC = () => {
         title="Test Runs"
         description="Execution queue, timestamps, target scopes, and run history for authorization assessments."
         badge={
-          <Badge variant="mock" dot>
-            Unavailable in Phase 1
+          <Badge variant="slate" dot>
+            Scanner not connected
           </Badge>
         }
         actions={
@@ -32,7 +32,7 @@ const TestRuns: React.FC = () => {
         }
       />
 
-      <Card className="overflow-hidden">
+      <Card variant="titanium" className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead className="bg-muted/60">
@@ -64,12 +64,12 @@ const TestRuns: React.FC = () => {
                     <Clock className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <h2 className="mt-4 text-base font-semibold text-foreground">
-                    No test runs exist yet
+                    No test runs available.
                   </h2>
                   <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-                    Security test execution is not active in Phase 1. Once the FastAPI
-                    scanner worker is connected, each run&apos;s scope, timestamps,
-                    execution status, and linked findings will appear in this log.
+                    Security test execution connects with the Phase 2 scanner worker.
+                    Once connected, each run&apos;s scope, timestamps, execution status,
+                    and linked findings will appear in this log.
                   </p>
                   <div className="mt-5 flex justify-center">
                     <Button
