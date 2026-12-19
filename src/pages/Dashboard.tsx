@@ -13,6 +13,7 @@ import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
 import { Badge } from '@/components/data-display/Badge'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { isBackendConfigured } from '@/config/api'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 
 const setupSequence = [
@@ -42,10 +43,10 @@ const setupSequence = [
   },
 ] as const
 
-// Honest Phase 1 scope — what this build actually does, and what waits for the scanner.
+// Honest scope — what this build actually does, and what waits for the scanner.
 const phaseScope = [
-  { capability: 'Mock authentication and session handling', available: true },
-  { capability: 'Project, endpoint, and identity configuration', available: true },
+  { capability: 'Accounts and server-managed sessions', available: true },
+  { capability: 'Project, target, and identity configuration', available: true },
   { capability: 'Authorization policy and scope definition', available: true },
   { capability: 'Automated endpoint discovery', available: false },
   { capability: 'Authorization test execution', available: false },
@@ -60,18 +61,18 @@ const Dashboard: React.FC = () => {
     <div className="space-y-8">
       <PageHeader
         title="Dashboard"
-        description="Authorization assessment workspace and Phase 1 configuration readiness."
+        description="Authorization assessment workspace and configuration readiness."
         badge={
-          <Badge variant="mock" dot>
-            Phase 1 · No Scanner Connected
+          <Badge variant="slate" dot>
+            {isBackendConfigured() ? 'API connected' : 'Backend not connected'}
           </Badge>
         }
       />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Primary empty state */}
-        <Card className="relative overflow-hidden lg:col-span-8">
-          <div className="bg-arch-grid pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70" aria-hidden="true" />
+        <Card variant="titanium" className="relative overflow-hidden lg:col-span-8">
+          <div className="bg-brushed pointer-events-none absolute inset-x-0 top-0 h-32" aria-hidden="true" />
 
           <div className="relative px-6 pb-6 pt-7 sm:px-8 sm:pb-7 sm:pt-8">
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -85,7 +86,7 @@ const Dashboard: React.FC = () => {
             <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
               Create a project and configure an authorized target to begin assessing
               application access controls. Automated discovery and authorization execution
-              will appear here once the FastAPI scanner service is connected.
+              will appear here once the scanner service ships.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -102,7 +103,7 @@ const Dashboard: React.FC = () => {
                 variant="ghost"
                 size="lg"
                 disabled
-                title="OpenAPI / Swagger import is unavailable in Phase 1"
+                title="OpenAPI / Swagger import ships with the scanner service"
               >
                 <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Import API Specification</span>
@@ -134,16 +135,16 @@ const Dashboard: React.FC = () => {
           </dl>
         </Card>
 
-        {/* Local mock workspace inventory */}
+        {/* Local workspace inventory */}
         <Card className="flex flex-col p-5 sm:p-6 lg:col-span-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[13px] font-semibold text-foreground">
-              Local Mock Workspace Inventory
+              Workspace Inventory
             </h2>
-            <Badge variant="mock">Dev data</Badge>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            In-memory Phase 1 configuration objects — not live scan results.
+            Configuration objects saved to your account — nothing is seeded and
+            no HTTP requests are sent to any target system.
           </p>
 
           <dl className="mt-4 flex-1">
@@ -152,7 +153,7 @@ const Dashboard: React.FC = () => {
               <dd className="text-sm font-semibold">{projects.length}</dd>
             </div>
             <div className="spec-row">
-              <dt>Sample endpoints</dt>
+              <dt>Endpoints</dt>
               <dd className="text-sm font-semibold">{endpoints.length}</dd>
             </div>
             <div className="spec-row">
@@ -162,8 +163,8 @@ const Dashboard: React.FC = () => {
           </dl>
 
           <p className="mt-4 border-t border-border-muted pt-3.5 text-[11px] leading-relaxed text-muted-foreground">
-            Sample values are development fixtures for interface testing. No HTTP requests
-            are sent to any target system.
+            Projects, identities, and roles persist in your AccessGuard account.
+            No HTTP requests are sent to any target system.
           </p>
         </Card>
       </div>
@@ -175,7 +176,7 @@ const Dashboard: React.FC = () => {
             Preparation Workflow
           </h2>
           <span className="text-xs text-muted-foreground">
-            Required foundation before Phase 2 execution
+            Required foundation before test execution
           </span>
         </div>
 
@@ -213,11 +214,11 @@ const Dashboard: React.FC = () => {
         </ol>
       </section>
 
-      {/* Phase 1 capability scope — honest status of this build */}
+      {/* Build capability scope — honest status of this build */}
       <section aria-labelledby="scope-heading">
         <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="scope-heading" className="text-sm font-semibold text-foreground">
-            Phase 1 Scope
+            Current Scope
           </h2>
           <span className="text-xs text-muted-foreground">
             What this workbench does today
