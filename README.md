@@ -2,9 +2,153 @@
 
 Discover endpoints. Test permissions. Secure applications.
 
-AccessGuard is a web application security testing platform designed to discover API endpoints and identify Broken Access Control vulnerabilities.
+AccessGuard is a web application security testing platform designed to discover
+API endpoints and identify Broken Access Control vulnerabilities (IDOR/BOLA,
+horizontal and vertical privilege escalation).
 
-## Planned Features
+## Current status — Phase 2 (backend connected)
+
+This build ships a real FastAPI + PostgreSQL backend and a React frontend wired
+to it:
+
+- **Accounts and sessions** — registration, sign-in, sign-out, server-managed
+  sessions in an HttpOnly cookie, Argon2id password hashing, rate-limited auth
+  endpoints.
+- **Persisted workspace** — projects, authorized targets (configuration only),
+  test identities, and per-project roles live in PostgreSQL and survive reloads
+  and sign-outs.
+- **Honest UI** — no mock auth, no seeded demo records, distinct loading /
+  empty / error / unauthorized states, and a meaningful error when the backend
+  is unreachable.
+
+**Not in this build (later phases):** endpoint discovery, crawling, scanning,
+test execution, findings, reports, and any outbound request to a configured
+target. See `ARCHITECTURE.md` for the system design and the planned scanner
+extension points.
+
+## Technology stack
+
+- **Frontend:** React + TypeScript + Vite + Tailwind (no other framework)
+- **Backend:** Python 3.12+, FastAPI, Uvicorn, SQLAlchemy 2.x, Alembic,
+  Pydantic v2, psycopg 3, argon2-cffi, Pytest, HTTPX
+- **Database:** PostgreSQL (user-space cluster via the `pgserver` wheel — no
+  system packages, no sudo, no Docker)
+- **Testing:** Vitest (unit), Playwright (e2e + accessibility)
+
+## Prerequisites
+
+- Node.js 24+
+- [`uv`](https://docs.astral.sh/uv/) (manages the Python venv)
+- Nothing else — PostgreSQL binaries ship with the Python dependency
+
+## Setup
+
+```bash
+# 1. Frontend dependencies + API origin
+npm install
+cp .env.example .env            # VITE_API_BASE_URL=http://localhost:8000/api/v1
+
+# 2. Backend dependencies + user-space database (one-time)
+cd backend
+uv sync
+uv run scripts/dev_db.py init   # creates the cluster, accessguard DB, backend/.env
+uv run alembic upgrade head     # applies the initial schema
+cd ..
+```
+
+`backend/.env` holds the generated database password and is gitignored. Never
+commit real secrets.
+
+## Running (two terminals)
+
+```bash
+# Terminal 1 — API on http://127.0.0.1:8000 (health at /health, docs at /docs)
+cd backend
+uv run scripts/dev_db.py ensure  # starts the database if it is not running
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 — frontend on http://localhost:5173
+npm run dev
+```
+
+Open <http://localhost:5173>, create an account, and sign in.
+
+### Database lifecycle
+
+```bash
+cd backend
+uv run scripts/dev_db.py status   # is the server running?
+uv run scripts/dev_db.py start    # start it
+uv run scripts/dev_db.py stop     # stop it
+uv run scripts/dev_db.py ensure   # idempotent start (for scripts/tests)
+```
+
+The cluster lives in `~/.local/share/accessguard-pg` and listens on
+`127.0.0.1:5432` with SCRAM authentication.
+
+### Migrations
+
+```bash
+cd backend
+uv run alembic upgrade head       # apply
+uv run alembic downgrade base     # roll back
+```
+
+## Tests
+
+```bash
+# Backend — 28 tests on an isolated accessguard_test database
+cd backend && uv run pytest
+
+# Frontend — 18 unit tests (service layer mocked, no fabricated fixtures)
+npm test
+
+# End-to-end — starts Vite (:4173) and the API (:8001) against accessguard_e2e
+npm run test:e2e
+
+# Lint / typecheck / production build
+npm run lint
+npm run typecheck
+npm run build
+
+# Accessibility + focus + reduced-motion sweep (needs `npm run dev` running)
+BASE=http://localhost:5173 node .axe-check.mjs
+```
+
+The e2e suite registers its own fresh account per run, creates its records, and
+asserts they survive a reload — it never depends on pre-seeded data.
+
+## API
+
+Base path `/api/v1`. Errors use a single shape:
+
+```json
+{ "error": { "code": "validation_error", "message": "…", "details": [] } }
+```
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` |
+| Projects | `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}` |
+| Targets | `GET/POST /projects/{id}/targets`, `PUT /projects/{id}/target`, `PATCH/DELETE /targets/{id}` |
+| Identities | `GET/POST /projects/{id}/test-identities`, `PATCH/DELETE /test-identities/{id}` |
+| Roles | `GET /roles`, `POST /projects/{id}/roles`, `PATCH/DELETE /roles/{id}` |
+
+Sessions are HttpOnly cookies (`accessguard_session`), CSRF uses a double-submit
+token plus Origin checks (`accessguard_csrf`), and every request is
+ownership-checked — records you do not own return `404`, never `403`.
+
+## Project layout
+
+```
+backend/            FastAPI app (app/core, app/api/v1, app/models, app/schemas,
+                    app/repositories, app/services, app/middleware), alembic, tests
+src/                React app (pages, components, contexts, services, config)
+e2e/                Playwright specs
+ARCHITECTURE.md     System design, data model, auth flow, future scanner design
+```
+
+## Planned features
 
 - API endpoint discovery
 - IDOR/BOLA detection
@@ -13,16 +157,3 @@ AccessGuard is a web application security testing platform designed to discover 
 - HTTP request and response inspection
 - Automated and manual security testing
 - Professional vulnerability reporting
-
-## Technology Stack
-
-- React + TypeScript
-- Python + FastAPI
-- PostgreSQL
-- Playwright
-- HTTPX
-- Docker
-
-## Project Status
-
-Currently under development.
