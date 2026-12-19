@@ -25,13 +25,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        'bg-[#047857] text-white shadow-[0_1px_2px_0_rgba(4,120,87,0.35)] hover:bg-[#07815e] active:bg-[#056049] dark:bg-[#047857] dark:hover:bg-[#07815e] dark:active:bg-[#056049] dark:text-white',
+        'bg-[#047857] text-white shadow-[0_1px_2px_0_rgba(4,120,87,0.35),inset_0_1px_0_0_rgba(255,255,255,0.18)] hover:bg-[#07815e] active:bg-[#056049] dark:bg-[#047857] dark:hover:bg-[#07815e] dark:active:bg-[#056049] dark:text-white',
       secondary:
-        'border border-border-strong bg-card text-foreground hover:bg-muted active:bg-muted',
+        'border border-border-strong bg-card text-foreground shadow-[var(--edge-top),var(--edge-bottom)] hover:bg-muted active:bg-muted',
       ghost:
         'bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
       danger:
-        'bg-red-600 text-white shadow-[0_1px_2px_0_rgba(153,27,27,0.35)] hover:bg-red-700 active:bg-red-800',
+        'bg-red-600 text-white shadow-[0_1px_2px_0_rgba(153,27,27,0.35),inset_0_1px_0_0_rgba(255,255,255,0.16)] hover:bg-red-700 active:bg-red-800',
     }
 
     const sizeStyles = {

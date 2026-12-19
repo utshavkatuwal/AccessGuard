@@ -6,7 +6,6 @@ type BadgeVariant =
   | 'amber'
   | 'red'
   | 'slate'
-  | 'mock'
 
 interface BadgeProps {
   children: React.ReactNode
@@ -25,7 +24,6 @@ const variantClasses: Record<BadgeVariant, string> = {
   red: 'border-red-600/25 bg-red-50 text-red-800 dark:border-red-500/25 dark:bg-red-950/40 dark:text-red-300',
   slate:
     'border-slate-500/25 bg-slate-100 text-slate-700 dark:border-slate-600/60 dark:bg-slate-800/60 dark:text-slate-300',
-  mock: 'border-border-strong bg-card text-muted-foreground',
 }
 
 export const Badge: React.FC<BadgeProps> = ({

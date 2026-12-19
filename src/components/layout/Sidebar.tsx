@@ -14,11 +14,11 @@ interface SidebarProps {
 
 const navItemClasses = (isCollapsed: boolean, isActive: boolean) =>
   [
-    'group relative flex h-9 items-center gap-3 rounded-md text-[13px] transition-[background-color,color] duration-150 ease-out',
+    'group relative flex h-9 items-center gap-3 rounded-md text-[13px] transition-[background-color,color,box-shadow] duration-150 ease-out',
     isCollapsed ? 'justify-center px-0' : 'px-3',
     isActive
-      ? 'bg-muted font-medium text-foreground'
-      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+      ? 'bg-[var(--nav-active)] font-medium text-foreground shadow-[var(--nav-active-ring)]'
+      : 'text-muted-foreground hover:bg-[var(--nav-hover)] hover:text-foreground',
   ].join(' ')
 
 const renderNavLinks = (
@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`sticky top-14 z-30 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border-muted bg-surface transition-[width] duration-200 ease-out md:flex ${
+        className={`sticky top-14 z-30 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border-muted bg-surface bg-chrome seam-v transition-[width] duration-200 ease-out md:flex ${
           collapsed ? 'w-[64px]' : 'w-60'
         }`}
         aria-label="Sidebar"
@@ -134,7 +134,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
-            className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col overscroll-contain border-r border-border-muted bg-surface shadow-[var(--shadow-overlay)]"
+            className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col overscroll-contain border-r border-border-muted bg-surface bg-chrome seam-v shadow-[var(--shadow-overlay)]"
           >
             <div className="flex h-14 items-center justify-between border-b border-border-muted px-4">
               <AccessGuardLogo size="sm" />

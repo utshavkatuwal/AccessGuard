@@ -14,19 +14,21 @@ const sizeMap = {
 } as const
 
 /**
- * AccessGuard mark — a precision-machined boundary plate.
+ * AccessGuard mark — a precision-chamfered boundary plate.
  *
- * A closed perimeter represents the authorization boundary around a protected
- * resource. A single machined recess on the right edge is the only way in, and
- * an emerald access block is seated in that opening: access is possible, but
- * only through a controlled, explicit gate. Deliberately not a shield or lock.
+ * The chamfered octagon is a machined plate: four cut corners, mitered
+ * joins, no soft edges. An engraved channel runs from the left interior to
+ * a single emerald gate seated at its end — access crosses the boundary
+ * only through one controlled, explicit opening. Deliberately not a shield
+ * or lock. The inner bevel hairline is rendered only at larger sizes so the
+ * silhouette stays clean at 22px.
  */
 export const AccessGuardMark: React.FC<{
   size?: number
   inverted?: boolean
   className?: string
 }> = ({ size = 26, inverted = false, className = '' }) => {
-  const frame = inverted ? '#F9FAFB' : 'currentColor'
+  const frame = inverted ? '#F2F4F6' : 'currentColor'
 
   return (
     <svg
@@ -39,16 +41,33 @@ export const AccessGuardMark: React.FC<{
       aria-hidden="true"
       focusable="false"
     >
-      {/* Boundary plate with a single controlled access recess */}
+      {/* Chamfered plate — the authorization boundary */}
       <path
-        d="M6 6H26V11H18V21H26V26H6Z"
+        d="M10.6 3.4H21.4L28.6 10.6V21.4L21.4 28.6H10.6L3.4 21.4V10.6Z"
         stroke={frame}
         strokeWidth="2.4"
         strokeLinejoin="miter"
         strokeLinecap="square"
       />
-      {/* Authorized access block seated in the gate */}
-      <rect x="20" y="13" width="5.6" height="6" rx="1" fill="#10B981" />
+      {/* Engraved access channel */}
+      <path
+        d="M7.4 16H19.6"
+        stroke={frame}
+        strokeWidth="1.8"
+        strokeLinecap="square"
+      />
+      {/* Emerald gate seated at the end of the channel */}
+      <rect x="21" y="13.4" width="5.4" height="5.2" rx="1" fill="#10B981" />
+      {/* Inner bevel hairline — engraved depth, large sizes only */}
+      {size >= 26 && (
+        <path
+          d="M12.3 6.6H19.7L25.4 12.3V19.7L19.7 25.4H12.3L6.6 19.7V12.3Z"
+          stroke={frame}
+          strokeWidth="1"
+          strokeLinejoin="miter"
+          opacity="0.28"
+        />
+      )}
     </svg>
   )
 }
@@ -74,11 +93,13 @@ export const AccessGuardLogo: React.FC<AccessGuardLogoProps> = ({
       {showWordmark && (
         <span
           className={`${dims.text} tracking-[-0.03em] ${
-            inverted ? 'text-gray-50' : 'text-foreground'
+            inverted ? 'text-slate-400' : 'text-muted-foreground'
           }`}
         >
           <span className="font-medium">Access</span>
-          <span className="font-semibold">Guard</span>
+          <span className={`font-semibold ${inverted ? 'text-white' : 'text-foreground'}`}>
+            Guard
+          </span>
         </span>
       )}
     </span>

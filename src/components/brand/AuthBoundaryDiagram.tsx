@@ -26,14 +26,14 @@ const scenarios: Record<
     endpoint: '/api/v1/orders/ord_412',
     rows: [
       {
-        subject: 'alice',
+        subject: 'usr_1041',
         role: 'customer · owner',
         expected: '200 OK',
         status: 'allowed',
         note: 'Resource owner match',
       },
       {
-        subject: 'bob',
+        subject: 'usr_1042',
         role: 'customer · non-owner',
         expected: '403 Forbidden',
         status: 'blocked',
@@ -48,14 +48,14 @@ const scenarios: Record<
     endpoint: '/api/v1/admin/users/usr_18',
     rows: [
       {
-        subject: 'admin',
+        subject: 'usr_0007',
         role: 'security_admin',
         expected: '200 OK',
         status: 'allowed',
         note: 'Privileged role verified',
       },
       {
-        subject: 'alice',
+        subject: 'usr_1041',
         role: 'customer',
         expected: '403 Forbidden',
         status: 'blocked',
@@ -74,14 +74,14 @@ export const AuthBoundaryDiagram: React.FC = () => {
   const current = scenarios[mode]
 
   return (
-    <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-black/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3">
+    <div className="overflow-hidden rounded-md border border-white/[0.1] bg-[#0d0f12] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),inset_0_-1px_0_0_rgba(0,0,0,0.5)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
         <span className="font-mono text-[11px] tracking-[0.02em] text-slate-400">
           Authorization Boundary
         </span>
 
         <div
-          className="inline-flex rounded-md border border-white/[0.08] bg-white/[0.03] p-0.5"
+          className="inline-flex rounded-md border border-white/[0.09] bg-black/30 p-0.5 shadow-[inset_0_1px_2px_0_rgba(0,0,0,0.4)]"
           role="tablist"
           aria-label="Authorization model examples"
         >
@@ -94,7 +94,7 @@ export const AuthBoundaryDiagram: React.FC = () => {
               onClick={() => setMode(key)}
               className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 ${
                 mode === key
-                  ? 'bg-white/[0.10] text-gray-50'
+                  ? 'bg-white/[0.11] text-gray-50 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -112,12 +112,12 @@ export const AuthBoundaryDiagram: React.FC = () => {
             </span>
             <span className="truncate text-slate-100">{current.endpoint}</span>
           </div>
-          <code className="shrink-0 font-mono text-[11px] text-slate-500">
+          <code className="shrink-0 font-mono text-[11px] text-slate-400">
             {current.policyLabel}
           </code>
         </div>
 
-        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-md border border-white/[0.06] bg-white/[0.015]">
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-md border border-white/[0.07] bg-black/20 shadow-[inset_0_1px_2px_0_rgba(0,0,0,0.35)]">
           {current.rows.map((row) => (
             <div
               key={row.subject}
@@ -143,7 +143,7 @@ export const AuthBoundaryDiagram: React.FC = () => {
                     <span className="font-mono text-xs font-medium text-slate-100">
                       {row.subject}
                     </span>
-                    <span className="truncate text-[11px] text-slate-500">{row.role}</span>
+                    <span className="truncate text-[11px] text-slate-400">{row.role}</span>
                   </div>
                   <p className="mt-0.5 truncate text-[11px] text-slate-400">{row.note}</p>
                 </div>
