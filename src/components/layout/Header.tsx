@@ -38,7 +38,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   }, [menuOpen])
 
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-border-muted bg-surface">
+    <header className="sticky top-0 z-40 h-14 border-b border-border-muted bg-surface bg-chrome">
       <div className="flex h-full items-center justify-between gap-3 px-4 md:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
@@ -105,12 +105,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                       {user?.username ?? 'User'}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate pl-5 text-[11px] text-muted-foreground">
-                    {user?.email ?? 'dev@accessguard.local'}
-                  </p>
-                  <p className="mt-1.5 pl-5 font-mono text-[10px] text-accent-emerald-text">
-                    Development mock session
-                  </p>
+                  {user?.email && (
+                    <p className="mt-0.5 truncate pl-5 text-[11px] text-muted-foreground">
+                      {user.email}
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-1">
@@ -128,7 +127,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                     role="menuitem"
                     onClick={() => {
                       setMenuOpenPath(null)
-                      logout()
+                      // Server-side revocation; AppLayout redirects once the
+                      // session state clears.
+                      void logout()
                     }}
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-red-600 transition-colors duration-150 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
                   >
