@@ -165,6 +165,16 @@ docker compose up -d --build         # rebuild what changed, then start
 ```
 
 > **Never use `docker compose down -v` as routine cleanup.** The `-v` flag
+> deletes the `accessguard_pgdata` volume and with it every account, project,
+> and session. Use plain `docker compose down`; use `-v` only when you
+> deliberately intend to destroy the database.
+
+### Database, migrations, and shell
+
+```bash
+# Migrations run automatically on backend startup (alembic upgrade head).
+# They are additive-only: never a drop, reset, or recreate.
+
 ## Tests
 
 ```bash
