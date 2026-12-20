@@ -1,0 +1,10 @@
+# AccessGuard — full local stack.
+#
+#   docker compose up --build
+#
+#   Browser → React (nginx) → FastAPI → PostgreSQL
+#
+# PostgreSQL is attached to the internal network only: it publishes no host
+# port, so nothing outside this compose project can reach it. All secrets come
+# from `.env` (gitignored) — copy `.env.example` to `.env` first.
+#
