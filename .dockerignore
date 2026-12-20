@@ -1,0 +1,12 @@
+# Shared build context for BOTH images (the frontend uses `.`, the backend
+# uses `.` with `dockerfile: backend/Dockerfile`), so one file covers both.
+#
+# Keep secrets, dependencies, and build output out of every image. Note that
+# Docker sends the directory as-is regardless of git status, so git-ignored
+# files are NOT automatically excluded — everything below is deliberate.
+
+# ── Secrets: never baked into an image, never present in `docker history` ──
+.env
+.env.*
+backend/.env
+backend/.env.*
