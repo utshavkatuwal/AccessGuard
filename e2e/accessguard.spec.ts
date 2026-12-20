@@ -303,4 +303,15 @@ test.describe('AccessGuard E2E', () => {
     // actually store the cookie. It used to be dropped because the UI origin
     // and the API origin were cross-site while the cookie was SameSite=Lax,
     // so every workspace call went out cookie-less and came back 401.
+    const jar = await page.context().cookies()
+    const session = jar.find((c) => c.name === 'accessguard_session')
+    expect(session, 'session cookie must be stored by the browser').toBeTruthy()
+    expect(session!.sameSite).toBe('Lax')
+    expect(
+      await page.evaluate(() => document.cookie),
+      'session cookie must stay HttpOnly'
+    ).not.toContain('accessguard_session')
+
+    // Navigation across every protected route: correct page, no expired plate.
+    for (const route of APP_ROUTES) {
 })
