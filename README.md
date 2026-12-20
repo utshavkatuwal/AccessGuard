@@ -135,6 +135,16 @@ Open <http://localhost:3000>. The API is also reachable on
 ```
 Browser ──► nginx (frontend:3000) ──/api──► FastAPI (backend) ──► PostgreSQL (db)
                  │                                              ▲
+                 └── serves the built SPA                       │ internal network only
+```
+
+**The frontend proxies `/api` here too.** The built app calls `/api/v1/…`
+relative to its own origin, and `nginx.conf` forwards those to
+`http://backend:8000`. The browser therefore never crosses a site boundary and
+the `SameSite=Lax` session cookie always travels — the same reason the Vite
+dev proxy exists (see above). The backend hostname is the compose service name
+`db` / `backend`, never `localhost`, so containers reach each other by name.
+
 ## Tests
 
 ```bash
