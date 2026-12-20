@@ -150,3 +150,13 @@ def test_logout_revokes_and_a_new_login_issues_a_fresh_session(client: BrowserCl
     assert stale.get("/api/v1/auth/me").status_code == 401
     stale.close()
 
+
+# ── Failures that are NOT session expiry must never be labelled as one ─────
+
+
+def test_validation_error_is_not_session_expired(client: BrowserClient):
+    register(client)
+    login(client)
+
+    response = client.post("/api/v1/projects", json={"name": ""})
+    assert response.status_code == 422
