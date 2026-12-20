@@ -8,3 +8,13 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, apiFetch } from '@/config/api'
+
+const ok = () => Promise.resolve(new Response('{"user":{}}', { status: 200 }))
+
+describe('request origin', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
