@@ -52,9 +52,18 @@ async function axeCheck(page: Page) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 }
 
-async function signIn(page: Page, password: string) {
+async function registerAccount(page: Page, account: typeof ACCOUNT) {
+  await page.goto('/register')
+  await page.getByLabel(/^username$/i).fill(account.username)
+  await page.getByLabel(/^email$/i).fill(account.email)
+  await page.getByLabel(/^password$/i).fill(account.password)
+  await page
+    .getByRole('textbox', { name: 'Confirm password' })
+    .fill(account.password)
+  await page.getByRole('checkbox', { name: /workspace terms/i }).check()
+  await page.getByRole('button', { name: /create account/i }).click()
+  await expect(page).toHaveURL(/\/login$/)
   await page.goto('/login')
-  await page.getByLabel(/username or email/i).fill(ACCOUNT.username)
   await page.getByLabel(/^password$/i).fill(password)
   // First sign-in of the browser profile requires the terms acknowledgement.
   const terms = page.getByRole('checkbox', { name: /i agree to the/i })
@@ -171,15 +180,6 @@ test.describe('AccessGuard E2E', () => {
     const consoleErrors = collectConsoleErrors(page)
 
     // --- Register a brand-new account -------------------------------
-    await page.goto('/register')
-    await page.getByLabel(/^username$/i).fill(ACCOUNT.username)
-    await page.getByLabel(/^email$/i).fill(ACCOUNT.email)
-    await page.getByLabel(/^password$/i).fill(ACCOUNT.password)
-    await page.getByRole('textbox', { name: 'Confirm password' }).fill(ACCOUNT.password)
-    await page.getByRole('checkbox', { name: /workspace terms/i }).check()
-    await page.getByRole('button', { name: /create account/i }).click()
-
-    await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('status')).toHaveText(/account created/i)
 
     // --- Sign in for the first time ---------------------------------
