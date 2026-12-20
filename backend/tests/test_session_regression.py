@@ -180,3 +180,13 @@ def test_csrf_failure_is_not_session_expired(client: BrowserClient):
 
 
 def test_database_unavailable_is_500_not_session_expired(monkeypatch):
+    """A database outage must surface as a server error, never as expiry.
+
+    Otherwise a transient infrastructure failure would bounce every signed-in
+    user to the login page and tell them their session had expired.
+    """
+    from app.main import app
+
+    def _unavailable():
+        raise RuntimeError("database unavailable")
+
