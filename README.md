@@ -205,6 +205,16 @@ never the Docker volume:
 npm test                                             # frontend — 27 tests
 cd backend && uv run pytest                          # backend  — 39 tests
 npm run test:e2e                                     # e2e      —  3 tests
+npm run lint && npm run typecheck                    # lint + types
+```
+
+### Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `POSTGRES_USER` / `POSTGRES_DB` | `accessguard` | Database role and name |
+| `POSTGRES_PASSWORD` | — (required) | Database password; compose refuses to start without it |
+| `FRONTEND_PORT` | `3000` | Host port for the UI |
 ## Tests
 
 ```bash
