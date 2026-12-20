@@ -88,3 +88,12 @@ describe('shipped configuration', () => {
     const line = example
       .split('\n')
       .find((entry) => entry.startsWith('VITE_API_BASE_URL='))
+    expect(line, 'VITE_API_BASE_URL must be declared').toBeDefined()
+
+    const value = line!.slice('VITE_API_BASE_URL='.length).trim()
+    expect(value, 'an absolute URL re-creates the cross-site cookie bug').toBe(
+      '/api/v1'
+    )
+    expect(value).not.toMatch(/^https?:\/\//)
+  })
+
