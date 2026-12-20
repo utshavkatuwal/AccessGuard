@@ -125,6 +125,16 @@ One command builds and runs everything — React, FastAPI, PostgreSQL — with n
 dependency on anything installed on the host except Docker:
 
 ```bash
+cp .env.example .env        # once: sets POSTGRES_PASSWORD and ports
+docker compose up --build
+```
+
+Open <http://localhost:3000>. The API is also reachable on
+<http://127.0.0.1:8000> (loopback only), with docs at `/docs`.
+
+```
+Browser ──► nginx (frontend:3000) ──/api──► FastAPI (backend) ──► PostgreSQL (db)
+                 │                                              ▲
 ## Tests
 
 ```bash
