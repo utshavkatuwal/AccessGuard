@@ -195,38 +195,47 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     [endSession]
   )
+
   // ── Projects ────────────────────────────────────────────────────────────
 
   const createProject = useCallback(
     async (input: Omit<Project, 'id' | 'createdAt'>): Promise<Project> => {
+      const created = await guard(() => projectsService.create(input))
       setProjects((prev) => [created, ...prev])
       return created
     },
+    [guard]
   )
 
   const updateProject = useCallback(
     async (id: string, updates: Omit<Project, 'id' | 'createdAt'>) => {
+      const updated = await guard(() => projectsService.update(id, updates))
       setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)))
     },
+    [guard]
   )
 
   const deleteProject = useCallback(async (id: string) => {
+    await guard(() => projectsService.remove(id))
     setProjects((prev) => prev.filter((project) => project.id !== id))
     setIdentities((prev) => prev.filter((identity) => identity.projectId !== id))
     setRoles((prev) => prev.filter((role) => role.projectId !== id))
     setTestConfig((prev) =>
       prev.projectId === id ? { ...prev, projectId: null } : prev
     )
+  }, [guard])
 
   const clearProjects = useCallback(async () => {
     // Sequential deletes: the spec's bulk action maps to per-project DELETE.
     const ids = projects.map((project) => project.id)
     for (const id of ids) {
+      await guard(() => projectsService.remove(id))
     }
     setProjects([])
     setIdentities([])
     setRoles((prev) => prev.filter((role) => !ids.includes(role.projectId)))
     setTestConfig((prev) => ({ ...prev, projectId: null }))
+  }, [projects, guard])
 
   // ── Endpoints (session-local until endpoint discovery ships) ────────────
 
@@ -250,6 +259,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       projectId: string,
       input: Omit<TestIdentity, 'id' | 'projectId'>
     ): Promise<TestIdentity> => {
+      const created = await guard(() =>
       setIdentities((prev) => [...prev, created])
       return created
     },
