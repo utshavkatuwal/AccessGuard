@@ -10,3 +10,15 @@
 .env.*
 backend/.env
 backend/.env.*
+
+# ── Dependencies & build output (each image builds its own) ────────────────
+node_modules
+**/node_modules
+dist
+**/dist
+dist-ssr
+coverage
+playwright-report
+test-results
+
+# ── Python artifacts ──────────────────────────────────────────────────────
