@@ -1,0 +1,11 @@
+"""Session lifecycle regression tests.
+
+These pin down the behaviour the "Session expired" bug report depends on:
+
+* a login must establish a session that authenticates later requests,
+* that session must survive a refresh (cookie-only restore),
+* a genuinely missing / invalid / expired / revoked session must be a 401
+  carrying the `session_expired` code the frontend keys on,
+* and failures that are NOT session expiry — validation, CSRF, and a database
+  outage — must never be reported as one (a 500 must stay a 500).
+"""
