@@ -164,10 +164,16 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
         if (currentId !== loadId.current) return
         // The server no longer recognises this session. Clearing local auth
         // state sends the user back to sign-in — a genuinely expired or
+        // revoked session redirects, it does not render an error plate.
+        if (isRejectedSession(err)) {
+          endSession()
+          return
+        }
         setLoadedBy(ownerId)
         setError(toWorkspaceError(err))
         setStatus('error')
       })
+  }, [sessionKey, reloadToken, endSession])
 
   const reload = useCallback(() => {
     setError(null)
@@ -175,6 +181,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     setReloadToken((token) => token + 1)
   }, [])
 
+  // A rejected session during a mutation ends the session exactly like a
+  // rejected load does; every other failure keeps propagating unchanged so the
+  // calling page shows its own accurate message (validation vs connectivity).
+  const guard = useCallback(
   // ── Projects ────────────────────────────────────────────────────────────
 
   const createProject = useCallback(
