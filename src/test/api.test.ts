@@ -18,3 +18,13 @@ describe('request origin', () => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
   })
+
+  it('issues same-origin requests when the API base is relative', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '/api/v1')
+    const fetchMock = vi.fn(ok)
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiFetch('/auth/me')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
