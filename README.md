@@ -44,9 +44,9 @@ extension points.
 ## Setup
 
 ```bash
-# 1. Frontend dependencies + API origin
+# 1. Frontend dependencies + API path
 npm install
-cp .env.example .env            # VITE_API_BASE_URL=http://localhost:8000/api/v1
+cp .env.example .env            # VITE_API_BASE_URL=/api/v1 (relative — see below)
 
 # 2. Backend dependencies + user-space database (one-time)
 cd backend
@@ -73,6 +73,15 @@ npm run dev
 
 Open <http://localhost:5173>, create an account, and sign in.
 
+### Why the frontend proxies `/api`
+
+`VITE_API_BASE_URL` is a **relative** path (`/api/v1`). The Vite dev server
+forwards `/api` and `/health` to FastAPI (`VITE_PROXY_TARGET`, default
+`http://127.0.0.1:8000`), so the browser only ever talks to its own origin.
+
+This is what keeps you signed in. The session cookie is `SameSite=Lax`, and a
+browser will not store or send that cookie across **sites** — so if the page
+is opened as `http://localhost:5173` while the API is configured as
 ### Database lifecycle
 
 ```bash
@@ -97,13 +106,10 @@ uv run alembic downgrade base     # roll back
 ## Tests
 
 ```bash
-# Backend — 28 tests on an isolated accessguard_test database
 cd backend && uv run pytest
 
-# Frontend — 18 unit tests (service layer mocked, no fabricated fixtures)
 npm test
 
-# End-to-end — starts Vite (:4173) and the API (:8001) against accessguard_e2e
 npm run test:e2e
 
 # Lint / typecheck / production build
