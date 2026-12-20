@@ -145,6 +145,16 @@ the `SameSite=Lax` session cookie always travels — the same reason the Vite
 dev proxy exists (see above). The backend hostname is the compose service name
 `db` / `backend`, never `localhost`, so containers reach each other by name.
 
+PostgreSQL publishes **no host port**; it is reachable only on the internal
+`accessguard_internal` network. All secrets come from `.env` (gitignored) —
+`.env.example` is the only tracked copy.
+
+### Day-to-day commands
+
+```bash
+docker compose up --build            # build + start everything (detached: add -d)
+docker compose up -d                 # start the existing images
+docker compose down                  # stop and remove containers (KEEPS data)
 ## Tests
 
 ```bash
