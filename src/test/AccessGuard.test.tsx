@@ -287,6 +287,16 @@ describe('session expiry vs other failures', () => {
     )
     await user.type(screen.getByLabelText(/project name/i), 'Doomed project')
     await user.click(screen.getByRole('button', { name: /^create project$/i }))
+
+    expect(
+      await screen.findByRole('heading', { name: /sign in to accessguard/i })
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/session expired/i)).not.toBeInTheDocument()
+  })
+
+  it('shows a server-error plate for a 500 instead of claiming expiry', async () => {
+    mockProjects.list.mockRejectedValue(
+      new ApiError(500, 'internal_error', 'Something went wrong on our side. Please try again.')
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
