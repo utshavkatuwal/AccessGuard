@@ -97,3 +97,14 @@ def test_invalid_cookie_is_session_expired(client: BrowserClient):
 
 
 def test_expired_session_is_session_expired(client: BrowserClient, db):
+    register(client)
+    login(client)
+
+    # Backdate the TTL without touching the raw token: the cookie is still
+    # well-formed, only the server-side expiry has passed.
+    db.execute(
+        text("UPDATE sessions SET expires_at = now() - interval '1 day'")
+    )
+    db.commit()
+
+    response = client.get("/api/v1/auth/me")
