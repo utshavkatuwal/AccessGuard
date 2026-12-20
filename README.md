@@ -82,6 +82,17 @@ forwards `/api` and `/health` to FastAPI (`VITE_PROXY_TARGET`, default
 This is what keeps you signed in. The session cookie is `SameSite=Lax`, and a
 browser will not store or send that cookie across **sites** — so if the page
 is opened as `http://localhost:5173` while the API is configured as
+`http://127.0.0.1:8000`, the two are cross-site, the cookie is silently
+dropped, and every workspace request comes back `401 session_expired`. Login
+still *looks* successful (the response body is fine), which is why the symptom
+was a confusing, recurring "Session expired" plate rather than a clean sign-out.
+
+With the proxy, `localhost` vs `127.0.0.1` no longer matters: requests are
+same-origin by construction. To point the proxy somewhere else (for example the
+e2e backend on `:8001`):
+
+```bash
+VITE_PROXY_TARGET=http://127.0.0.1:8001 npm run dev
 ### Database lifecycle
 
 ```bash
