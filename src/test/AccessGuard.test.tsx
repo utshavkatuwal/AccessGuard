@@ -257,6 +257,16 @@ describe('session expiry vs other failures', () => {
     vi.clearAllMocks()
     signInAs()
   })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('returns to sign-in when the server rejects the session on load (401)', async () => {
+    mockProjects.list.mockRejectedValue(
+      new ApiError(401, 'session_expired', 'Your session has expired. Please sign in again.')
+    )
+
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
