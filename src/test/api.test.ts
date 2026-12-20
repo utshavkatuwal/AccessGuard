@@ -78,3 +78,13 @@ describe('failure classification', () => {
     expect(new ApiError(401, 'session_expired', 'x').isNetworkError).toBe(false)
   })
 })
+
+describe('shipped configuration', () => {
+  it('.env.example keeps the API base relative so cookies stay same-site', () => {
+    const example = fs.readFileSync(
+      path.resolve(process.cwd(), '.env.example'),
+      'utf8'
+    )
+    const line = example
+      .split('\n')
+      .find((entry) => entry.startsWith('VITE_API_BASE_URL='))
