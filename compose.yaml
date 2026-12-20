@@ -8,3 +8,13 @@
 # port, so nothing outside this compose project can reach it. All secrets come
 # from `.env` (gitignored) — copy `.env.example` to `.env` first.
 #
+# Data lives in the named volume `pgdata`. Never run `docker compose down -v`
+# as routine cleanup: that deletes the database.
+
+name: accessguard
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
