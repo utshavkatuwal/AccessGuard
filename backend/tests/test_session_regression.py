@@ -130,3 +130,13 @@ def test_revoked_session_is_session_expired(client: BrowserClient):
     client.cookies.set(SESSION_COOKIE, revoked_token)
     response = client.get("/api/v1/auth/me")
     assert response.status_code == 401
+    assert _error_code(response) == "session_expired"
+
+
+def test_logout_revokes_and_a_new_login_issues_a_fresh_session(client: BrowserClient):
+    register(client)
+    login(client)
+    first = client.cookies.get(SESSION_COOKIE)
+
+    assert client.post("/api/v1/auth/logout").status_code == 204
+
