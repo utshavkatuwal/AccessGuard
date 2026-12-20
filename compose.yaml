@@ -38,3 +38,13 @@ services:
       dockerfile: backend/Dockerfile
     restart: unless-stopped
     environment:
+      ENVIRONMENT: development
+      # Hostname is the compose service name `db`, not localhost.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-accessguard}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-accessguard}
+      # The frontend origin, because nginx forwards the browser's Origin header
+      # on state-changing requests and the CSRF check must allow it.
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
+    depends_on:
+      db:
