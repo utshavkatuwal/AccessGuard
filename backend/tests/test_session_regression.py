@@ -170,3 +170,13 @@ def test_csrf_failure_is_not_session_expired(client: BrowserClient):
 
     # Cookie present but the echoed header does not match it.
     response = client.post(
+        "/api/v1/projects",
+        json={"name": "Nope"},
+        headers={"X-CSRF-Token": "mismatched-token"},
+    )
+    assert response.status_code == 403
+    assert _error_code(response) == "csrf_failed"
+    assert response.status_code != 401
+
+
+def test_database_unavailable_is_500_not_session_expired(monkeypatch):
