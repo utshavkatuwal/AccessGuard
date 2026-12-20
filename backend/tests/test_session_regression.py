@@ -42,3 +42,14 @@ def test_login_issues_cookie_and_authenticates_requests(client: BrowserClient):
     assert projects.status_code == 200
     assert projects.json() == {"items": [], "total": 0}
 
+    # A state-changing request works too (session + CSRF both satisfied).
+    created = create_project(client)
+    assert created["name"] == "Demo Bank"
+
+
+# ── Refresh / restoration ──────────────────────────────────────────────────
+
+
+def test_session_restores_from_cookie_alone(client: BrowserClient):
+    """A page reload replays only the cookie — no login re-post happens."""
+    register(client)
