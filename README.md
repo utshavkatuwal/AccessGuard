@@ -175,6 +175,16 @@ docker compose up -d --build         # rebuild what changed, then start
 # Migrations run automatically on backend startup (alembic upgrade head).
 # They are additive-only: never a drop, reset, or recreate.
 
+docker compose exec backend alembic upgrade head    # apply migrations manually
+docker compose exec backend alembic current         # which revision is applied?
+docker compose exec backend alembic history         # list available revisions
+
+docker compose exec db psql -U accessguard -d accessguard   # psql prompt
+docker compose exec db psql -U accessguard -d accessguard \
+  -c "select username from users;"                          # one-off query
+
+docker compose exec backend sh        # shell in the backend container
+docker compose exec frontend sh       # shell in the frontend container
 ## Tests
 
 ```bash
