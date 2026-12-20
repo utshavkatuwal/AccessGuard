@@ -39,7 +39,9 @@ const readPreferences = (): WorkspacePreferences => {
 
 /** Distinct data states: never silently fall back to local records. */
 export type WorkspaceStatus = 'loading' | 'ready' | 'error'
-export type WorkspaceErrorKind = 'network' | 'server' | 'unauthorized'
+// A rejected session is not a load failure — it ends the session and the
+// route guard redirects to sign-in — so there is no 'unauthorized' kind.
+export type WorkspaceErrorKind = 'network' | 'server'
 
 export interface WorkspaceError {
   kind: WorkspaceErrorKind
@@ -99,12 +101,6 @@ export const useWorkspace = () => {
 const toWorkspaceError = (error: unknown): WorkspaceError => {
   if (error instanceof ApiError) {
     if (error.isNetworkError) return { kind: 'network', message: error.message }
-    if (error.isSessionExpired) {
-      return {
-        kind: 'unauthorized',
-        message: 'Your session has expired. Please sign in again.',
-      }
-    }
     return { kind: 'server', message: error.message }
   }
   return {
@@ -116,10 +112,14 @@ const toWorkspaceError = (error: unknown): WorkspaceError => {
   }
 }
 
+/** True when the backend rejected the session outright (401). */
+const isRejectedSession = (error: unknown): boolean =>
+  error instanceof ApiError && error.isSessionExpired
+
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { status: authStatus, user } = useAuth()
+  const { status: authStatus, user, endSession } = useAuth()
   const initialWorkspace = React.useMemo(() => createEmptyWorkspace(), [])
 
   const [status, setStatus] = useState<WorkspaceStatus>('loading')
@@ -162,11 +162,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       })
       .catch((err: unknown) => {
         if (currentId !== loadId.current) return
+        // The server no longer recognises this session. Clearing local auth
+        // state sends the user back to sign-in — a genuinely expired or
         setLoadedBy(ownerId)
         setError(toWorkspaceError(err))
         setStatus('error')
       })
-  }, [sessionKey, reloadToken])
 
   const reload = useCallback(() => {
     setError(null)
@@ -178,42 +179,34 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const createProject = useCallback(
     async (input: Omit<Project, 'id' | 'createdAt'>): Promise<Project> => {
-      const created = await projectsService.create(input)
       setProjects((prev) => [created, ...prev])
       return created
     },
-    []
   )
 
   const updateProject = useCallback(
     async (id: string, updates: Omit<Project, 'id' | 'createdAt'>) => {
-      const updated = await projectsService.update(id, updates)
       setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)))
     },
-    []
   )
 
   const deleteProject = useCallback(async (id: string) => {
-    await projectsService.remove(id)
     setProjects((prev) => prev.filter((project) => project.id !== id))
     setIdentities((prev) => prev.filter((identity) => identity.projectId !== id))
     setRoles((prev) => prev.filter((role) => role.projectId !== id))
     setTestConfig((prev) =>
       prev.projectId === id ? { ...prev, projectId: null } : prev
     )
-  }, [])
 
   const clearProjects = useCallback(async () => {
     // Sequential deletes: the spec's bulk action maps to per-project DELETE.
     const ids = projects.map((project) => project.id)
     for (const id of ids) {
-      await projectsService.remove(id)
     }
     setProjects([])
     setIdentities([])
     setRoles((prev) => prev.filter((role) => !ids.includes(role.projectId)))
     setTestConfig((prev) => ({ ...prev, projectId: null }))
-  }, [projects])
 
   // ── Endpoints (session-local until endpoint discovery ships) ────────────
 
@@ -237,37 +230,30 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       projectId: string,
       input: Omit<TestIdentity, 'id' | 'projectId'>
     ): Promise<TestIdentity> => {
-      const created = await identitiesService.create(projectId, input)
       setIdentities((prev) => [...prev, created])
       return created
     },
-    []
   )
 
   const updateIdentity = useCallback(
     async (id: string, updates: Partial<Omit<TestIdentity, 'id' | 'projectId'>>) => {
-      const updated = await identitiesService.update(id, updates)
       setIdentities((prev) =>
         prev.map((identity) => (identity.id === id ? updated : identity))
       )
     },
-    []
   )
 
   const deleteIdentity = useCallback(async (id: string) => {
-    await identitiesService.remove(id)
     setIdentities((prev) => prev.filter((identity) => identity.id !== id))
     setTestConfig((prev) => ({
       ...prev,
       selectedIdentityIds: prev.selectedIdentityIds.filter((item) => item !== id),
     }))
-  }, [])
 
   // ── Target configuration (Test Configuration page) ──────────────────────
 
   const saveTargetConfig = useCallback(
     async (projectId: string, input: targetsService.TargetInput) => {
-      await targetsService.upsert(projectId, input)
       setProjects((prev) =>
         prev.map((project) =>
           project.id === projectId
@@ -276,7 +262,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
         )
       )
     },
-    []
   )
 
   // ── Local UI state ──────────────────────────────────────────────────────
