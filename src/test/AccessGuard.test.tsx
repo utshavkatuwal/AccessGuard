@@ -316,6 +316,15 @@ describe('session expiry vs other failures', () => {
     const user = userEvent.setup()
     renderPage(<Projects />)
     await screen.findByText(/no projects have been created\./i)
+
+    mockProjects.create.mockRejectedValue(
+      new ApiError(422, 'validation_error', 'Some fields need attention.')
+    )
+    await user.type(screen.getByLabelText(/project name/i), 'Bad project')
+    await user.click(screen.getByRole('button', { name: /^create project$/i }))
+
+    expect(await screen.findByText('Some fields need attention.')).toBeInTheDocument()
+    expect(screen.queryByText(/session expired/i)).not.toBeInTheDocument()
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
