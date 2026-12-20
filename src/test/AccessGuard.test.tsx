@@ -307,6 +307,15 @@ describe('session expiry vs other failures', () => {
     expect(alert).not.toHaveTextContent(/session expired/i)
     expect(alert).not.toHaveTextContent(/cannot reach/i)
     // A retry is offered rather than a forced sign-out.
+    expect(
+      screen.getByRole('button', { name: /try again/i })
+    ).toBeInTheDocument()
+  })
+
+  it('shows a validation failure as itself, never as expiry', async () => {
+    const user = userEvent.setup()
+    renderPage(<Projects />)
+    await screen.findByText(/no projects have been created\./i)
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
