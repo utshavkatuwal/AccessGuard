@@ -68,3 +68,13 @@ describe('failure classification', () => {
       new ApiError(503, 'unavailable', 'x'),
     ]
     for (const error of notExpired) {
+      expect(
+        error.isSessionExpired,
+        `${error.status} must not read as an expired session`
+      ).toBe(false)
+    }
+
+    expect(new ApiError(0, 'network_error', 'x').isNetworkError).toBe(true)
+    expect(new ApiError(401, 'session_expired', 'x').isNetworkError).toBe(false)
+  })
+})
