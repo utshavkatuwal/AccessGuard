@@ -10,3 +10,14 @@ FROM python:3.12-slim
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN pip install --no-cache-dir "uv==0.13.13"
+
+# Non-root runtime user.
+RUN groupadd --system app \
+    && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
+
+WORKDIR /app
+
+# Dependency layer first: source edits do not re-resolve the lock file.
