@@ -215,13 +215,23 @@ npm run lint && npm run typecheck                    # lint + types
 | `POSTGRES_USER` / `POSTGRES_DB` | `accessguard` | Database role and name |
 | `POSTGRES_PASSWORD` | — (required) | Database password; compose refuses to start without it |
 | `FRONTEND_PORT` | `3000` | Host port for the UI |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,…` | CORS + CSRF Origin allowlist (must include the UI origin) |
+| `COOKIE_SECURE` | `false` | Force `Secure` cookies (auto-on under HTTPS) |
+| `SESSION_TTL_DAYS` | `7` | Session lifetime |
+| `VITE_API_BASE_URL` | `/api/v1` | Build-time API path — must stay **relative** |
+
+---
+
 ## Tests
 
 ```bash
+# Backend — 39 tests on an isolated accessguard_test database
 cd backend && uv run pytest
 
+# Frontend — 27 unit tests (service layer mocked, no fabricated fixtures)
 npm test
 
+# End-to-end — 3 tests; starts Vite (:4173) + API (:8001) against accessguard_e2e
 npm run test:e2e
 
 # Lint / typecheck / production build
