@@ -86,3 +86,14 @@ def test_invalid_cookie_is_session_expired(client: BrowserClient):
     register(client)
     login(client)
     client.cookies.set(SESSION_COOKIE, "not-a-real-session-token")
+
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401
+    assert _error_code(response) == "session_expired"
+
+    workspace = client.get("/api/v1/projects")
+    assert workspace.status_code == 401
+    assert _error_code(workspace) == "session_expired"
+
+
+def test_expired_session_is_session_expired(client: BrowserClient, db):
