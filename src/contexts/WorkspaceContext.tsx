@@ -260,30 +260,38 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       input: Omit<TestIdentity, 'id' | 'projectId'>
     ): Promise<TestIdentity> => {
       const created = await guard(() =>
+        identitiesService.create(projectId, input)
+      )
       setIdentities((prev) => [...prev, created])
       return created
     },
+    [guard]
   )
 
   const updateIdentity = useCallback(
     async (id: string, updates: Partial<Omit<TestIdentity, 'id' | 'projectId'>>) => {
+      const updated = await guard(() => identitiesService.update(id, updates))
       setIdentities((prev) =>
         prev.map((identity) => (identity.id === id ? updated : identity))
       )
     },
+    [guard]
   )
 
   const deleteIdentity = useCallback(async (id: string) => {
+    await guard(() => identitiesService.remove(id))
     setIdentities((prev) => prev.filter((identity) => identity.id !== id))
     setTestConfig((prev) => ({
       ...prev,
       selectedIdentityIds: prev.selectedIdentityIds.filter((item) => item !== id),
     }))
+  }, [guard])
 
   // ── Target configuration (Test Configuration page) ──────────────────────
 
   const saveTargetConfig = useCallback(
     async (projectId: string, input: targetsService.TargetInput) => {
+      await guard(() => targetsService.upsert(projectId, input))
       setProjects((prev) =>
         prev.map((project) =>
           project.id === projectId
@@ -292,6 +300,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
         )
       )
     },
+    [guard]
   )
 
   // ── Local UI state ──────────────────────────────────────────────────────
