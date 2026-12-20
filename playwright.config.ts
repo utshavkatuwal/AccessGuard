@@ -24,8 +24,12 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // Same relative API base as dev: the browser talks only to this origin
+      // and Vite proxies /api to the e2e backend, so the suite exercises the
+      // real same-site cookie path instead of a cross-origin shortcut.
       command:
-        `VITE_API_BASE_URL=http://127.0.0.1:${API_PORT}/api/v1 ` +
+        `VITE_API_BASE_URL=/api/v1 ` +
+        `VITE_PROXY_TARGET=http://127.0.0.1:${API_PORT} ` +
         `npx vite --bypass-lock --host 127.0.0.1 --port ${UI_PORT} --strictPort`,
       url: `http://127.0.0.1:${UI_PORT}`,
       reuseExistingServer: true,
