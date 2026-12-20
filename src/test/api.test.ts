@@ -48,3 +48,13 @@ describe('request origin', () => {
 
     expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(
       'http://127.0.0.1:8000/api/v1/auth/me'
+    )
+  })
+})
+
+describe('failure classification', () => {
+  it('treats only a 401 as an expired session', () => {
+    expect(new ApiError(401, 'session_expired', 'x').isSessionExpired).toBe(true)
+
+    const notExpired = [
+      new ApiError(0, 'network_error', 'x'),
