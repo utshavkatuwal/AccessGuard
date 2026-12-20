@@ -335,4 +335,14 @@ test.describe('AccessGuard E2E', () => {
     const staleToken = session!.value
     await page
       .getByRole('button', { name: new RegExp(account.username, 'i') })
+      .click()
+    await page.getByRole('menuitem', { name: /sign out/i }).click()
+    await expect(page).toHaveURL(/\/login$/)
+
+    await page.context().addCookies([
+      {
+        name: 'accessguard_session',
+        value: staleToken,
+        domain: '127.0.0.1',
+        path: '/',
 })
