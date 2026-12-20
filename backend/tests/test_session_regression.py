@@ -64,3 +64,14 @@ def test_session_restores_from_cookie_alone(client: BrowserClient):
     me = fresh.get("/api/v1/auth/me")
     assert me.status_code == 200
     assert me.json()["user"]["username"] == "alice"
+    fresh.close()
+
+
+# ── Genuinely unusable sessions are 401 `session_expired` ──────────────────
+
+
+def test_missing_cookie_is_session_expired_not_server_error(client: BrowserClient):
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401
+    assert _error_code(response) == "session_expired"
+
