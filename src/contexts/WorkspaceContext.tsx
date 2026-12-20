@@ -185,6 +185,16 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
   // rejected load does; every other failure keeps propagating unchanged so the
   // calling page shows its own accurate message (validation vs connectivity).
   const guard = useCallback(
+    async <T,>(run: () => Promise<T>): Promise<T> => {
+      try {
+        return await run()
+      } catch (err) {
+        if (isRejectedSession(err)) endSession()
+        throw err
+      }
+    },
+    [endSession]
+  )
   // ── Projects ────────────────────────────────────────────────────────────
 
   const createProject = useCallback(
