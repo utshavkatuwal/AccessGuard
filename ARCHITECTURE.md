@@ -341,11 +341,14 @@ deployment production-ready.
 Component → Context (state) → Service (typed call) → config/api.ts (fetch) → FastAPI
 ```
 
-- **`config/api.ts`** is the single place that knows the base URL
-  (`VITE_API_BASE_URL`), attaches `credentials: 'include'`, injects the
+- **`config/api.ts`** is the single place that knows the API path
+  (`VITE_API_BASE_URL`, a **relative** `/api/v1`), attaches `credentials: 'include'`, injects the
   `X-CSRF-Token` header from the cookie, and converts responses into either typed
   data or an `ApiError { status, code, message }`. Network failures are distinguished
   from HTTP errors so the UI can say "backend unreachable" vs "request rejected".
+  Because the path is relative, the dev server (and nginx in Docker) proxies
+  `/api` to FastAPI and the browser stays same-origin — the `SameSite=Lax`
+  session cookie is therefore always stored and sent.
 - **Services** (`authService`, `projectsService`, `targetsService`,
   `identitiesService`, `rolesService`) define request and response types and map
   JSON to entity contracts. Presentation components never construct URLs or read
@@ -357,7 +360,10 @@ Component → Context (state) → Service (typed call) → config/api.ts (fetch)
   projects, identities, and roles through the services and exposes explicit
   `loading | ready | error` states plus a retry action. Pages render skeletons,
   connection-error plates, or the Phase 1 empty states accordingly — never a
-  silent fallback to local data.
+  silent fallback to local data. A rejected session (`401`) is not an error
+  state: it clears the auth session so the route guard returns the user to
+  sign-in. Only connectivity and server failures render a plate, and neither is
+  ever labelled "session expired".
 - **State distinction**: loading (in-flight), empty (zero records), validation
   (400 field errors, inline), server/network (error plate with retry), and
   unauthorized (401 → session-expired redirect) are all handled separately.
@@ -378,8 +384,8 @@ uv run scripts/dev_db.py start     # PostgreSQL on 127.0.0.1:5432
 uv run alembic upgrade head        # apply schema migrations
 uv run uvicorn app.main:app --reload --port 8000
 
-# ── Terminal 2: frontend
-cp .env.example .env               # VITE_API_BASE_URL=http://localhost:8000/api/v1
+# ── Terminal 2: frontend (proxies /api → the API above)
+cp .env.example .env               # VITE_API_BASE_URL=/api/v1 (relative)
 npm run dev                        # http://localhost:5173
 
 # ── Tests
@@ -403,7 +409,8 @@ Environment variables (all secrets live in gitignored `.env` files):
 | `ALLOWED_ORIGINS` | Comma-separated CORS/CSRF origin list |
 | `COOKIE_SECURE` | Force `Secure` cookies (auto-on under HTTPS) |
 | `SESSION_TTL_DAYS` | Session lifetime (default 7) |
-| `VITE_API_BASE_URL` | Frontend → `http://localhost:8000/api/v1` |
+| `VITE_API_BASE_URL` | Frontend API path — relative `/api/v1` (proxied to FastAPI) |
+| `VITE_PROXY_TARGET` | Dev-proxy target (default `http://127.0.0.1:8000`) |
 
 ---
 
