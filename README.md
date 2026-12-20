@@ -195,6 +195,16 @@ curl http://localhost:3000/health                   # through the nginx proxy
 curl http://127.0.0.1:8000/health                   # direct to FastAPI
 curl -s http://localhost:3000/api/v1/auth/me        # 401 when signed out (expected)
 ```
+
+### Tests
+
+Tests run on the host (they need no containers) and use their own databases,
+never the Docker volume:
+
+```bash
+npm test                                             # frontend — 27 tests
+cd backend && uv run pytest                          # backend  — 39 tests
+npm run test:e2e                                     # e2e      —  3 tests
 ## Tests
 
 ```bash
