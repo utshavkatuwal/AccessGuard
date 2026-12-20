@@ -30,9 +30,7 @@ export const WorkspaceErrorPlate: React.FC<{
   const title =
     error.kind === 'network'
       ? 'Cannot reach the AccessGuard backend'
-      : error.kind === 'unauthorized'
-        ? 'Session expired'
-        : 'The request could not be completed'
+      : 'The request could not be completed'
 
   return (
     <div
