@@ -53,3 +53,14 @@ def test_login_issues_cookie_and_authenticates_requests(client: BrowserClient):
 def test_session_restores_from_cookie_alone(client: BrowserClient):
     """A page reload replays only the cookie — no login re-post happens."""
     register(client)
+    login(client)
+    token = client.cookies.get(SESSION_COOKIE)
+    csrf = client.cookies.get("accessguard_csrf")
+
+    fresh = BrowserClient(client.app, base_url="http://localhost:5173")
+    fresh.cookies.set(SESSION_COOKIE, token)
+    fresh.cookies.set("accessguard_csrf", csrf)
+
+    me = fresh.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["user"]["username"] == "alice"
