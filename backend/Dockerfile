@@ -21,3 +21,14 @@ RUN groupadd --system app \
 WORKDIR /app
 
 # Dependency layer first: source edits do not re-resolve the lock file.
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project --no-cache
+
+# Application code only. `.env*` is docker-ignored, so the container is
+# configured purely through the environment (compose supplies it).
+COPY backend/alembic.ini ./
+COPY backend/alembic ./alembic
+COPY backend/app ./app
+
+# Make the virtualenv's binaries (alembic, uvicorn, python) the default.
+ENV PATH="/app/.venv/bin:$PATH"
