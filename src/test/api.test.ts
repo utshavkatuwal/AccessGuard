@@ -28,3 +28,13 @@ describe('request origin', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ]
+    // A relative URL means the request goes to the page's own origin, so the
+    // SameSite=Lax session cookie is stored and sent no matter which hostname
+    // the UI is opened with.
+    expect(url).toBe('/api/v1/auth/me')
+    expect(url).not.toMatch(/^https?:\/\//)
+    expect(init.credentials).toBe('include')
+  })
