@@ -97,3 +97,12 @@ describe('shipped configuration', () => {
     expect(value).not.toMatch(/^https?:\/\//)
   })
 
+  it('vite.config.ts proxies /api so the browser never leaves its origin', () => {
+    const config = fs.readFileSync(
+      path.resolve(process.cwd(), 'vite.config.ts'),
+      'utf8'
+    )
+    expect(config).toMatch(/['"]\/api['"]\s*:/)
+    expect(config).toMatch(/VITE_PROXY_TARGET/)
+  })
+})
