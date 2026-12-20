@@ -325,6 +325,11 @@ describe('session expiry vs other failures', () => {
 
     expect(await screen.findByText('Some fields need attention.')).toBeInTheDocument()
     expect(screen.queryByText(/session expired/i)).not.toBeInTheDocument()
+    // Still signed in: a 422 is not a reason to sign the user out.
+    expect(screen.getByText(/no projects have been created\./i)).toBeInTheDocument()
+  })
+})
+
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
@@ -400,6 +405,10 @@ describe('projects against the API', () => {
 
     renderPage(<Projects />)
 
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/cannot reach the accessguard backend/i)
+    // Unreachable backend is a connectivity problem, never an expired session.
+    expect(alert).not.toHaveTextContent(/session expired/i)
     expect(
       screen.queryByText(/no projects have been created\./i)
     ).not.toBeInTheDocument()
