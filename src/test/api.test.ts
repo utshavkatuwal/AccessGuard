@@ -38,3 +38,13 @@ describe('request origin', () => {
     expect(url).not.toMatch(/^https?:\/\//)
     expect(init.credentials).toBe('include')
   })
+
+  it('still honours an explicitly configured absolute base', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000/api/v1')
+    const fetchMock = vi.fn(ok)
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiFetch('/auth/me')
+
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(
+      'http://127.0.0.1:8000/api/v1/auth/me'
