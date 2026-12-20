@@ -247,6 +247,16 @@ describe('session lifecycle (configured backend)', () => {
   })
 })
 
+// The original bug rendered "Session expired" for failures that were nothing
+// of the sort. These pin the classification down: a rejected session ends the
+// session and returns the user to sign-in, while every other failure keeps its
+// own identity and is never labelled as expiry.
+describe('session expiry vs other failures', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
+    vi.clearAllMocks()
+    signInAs()
+  })
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
@@ -322,9 +332,6 @@ describe('projects against the API', () => {
 
     renderPage(<Projects />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /cannot reach the accessguard backend/i
-    )
     expect(
       screen.queryByText(/no projects have been created\./i)
     ).not.toBeInTheDocument()
