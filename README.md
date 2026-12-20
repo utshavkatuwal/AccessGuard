@@ -155,6 +155,16 @@ PostgreSQL publishes **no host port**; it is reachable only on the internal
 docker compose up --build            # build + start everything (detached: add -d)
 docker compose up -d                 # start the existing images
 docker compose down                  # stop and remove containers (KEEPS data)
+docker compose ps                    # status + health of all services
+docker compose logs -f               # follow all logs
+docker compose logs -f backend       # follow one service
+docker compose restart backend       # restart a single service
+docker compose restart               # restart everything
+docker compose build --no-cache      # rebuild images from scratch
+docker compose up -d --build         # rebuild what changed, then start
+```
+
+> **Never use `docker compose down -v` as routine cleanup.** The `-v` flag
 ## Tests
 
 ```bash
