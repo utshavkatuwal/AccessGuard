@@ -119,3 +119,14 @@ def test_expired_session_is_session_expired(client: BrowserClient, db):
 def test_revoked_session_is_session_expired(client: BrowserClient):
     register(client)
     login(client)
+    revoked_token = client.cookies.get(SESSION_COOKIE)
+
+    logout = client.post("/api/v1/auth/logout")
+    assert logout.status_code == 204
+    # Logout clears the cookie in the browser…
+    assert SESSION_COOKIE not in client.cookies
+
+    # …but replaying the old token must still be refused server-side.
+    client.cookies.set(SESSION_COOKIE, revoked_token)
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401
