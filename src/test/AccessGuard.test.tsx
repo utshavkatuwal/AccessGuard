@@ -277,6 +277,16 @@ describe('session expiry vs other failures', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('returns to sign-in when a mutation is rejected (401)', async () => {
+    const user = userEvent.setup()
+    renderApp(['/projects'])
+    await screen.findByText(/no projects have been created\./i)
+
+    mockProjects.create.mockRejectedValue(
+      new ApiError(401, 'session_expired', 'Your session has expired. Please sign in again.')
+    )
+    await user.type(screen.getByLabelText(/project name/i), 'Doomed project')
+    await user.click(screen.getByRole('button', { name: /^create project$/i }))
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
