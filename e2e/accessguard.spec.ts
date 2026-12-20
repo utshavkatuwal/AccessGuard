@@ -292,4 +292,15 @@ test.describe('AccessGuard E2E', () => {
       username: `e2e_s_${run}`,
       email: `e2e_s_${run}@accessguard-e2e.dev`,
       password: 'E2e!passw0rd-2026',
+    }
+
+    await registerAccount(page, account)
+    await signIn(page, account.password, account)
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await acceptCookieConsent(page)
+
+    // Regression for the recurring "Session expired" report: the browser must
+    // actually store the cookie. It used to be dropped because the UI origin
+    // and the API origin were cross-site while the cookie was SameSite=Lax,
+    // so every workspace call went out cookie-less and came back 401.
 })
