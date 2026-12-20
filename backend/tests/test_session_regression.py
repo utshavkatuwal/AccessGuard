@@ -20,3 +20,14 @@ SESSION_COOKIE = "accessguard_session"
 
 
 def _error_code(response) -> str:
+    body = response.json()
+    return body.get("error", {}).get("code", "")
+
+
+# ── Login establishes a session that authenticates requests ────────────────
+
+
+def test_login_issues_cookie_and_authenticates_requests(client: BrowserClient):
+    register(client)
+    login(client)
+
