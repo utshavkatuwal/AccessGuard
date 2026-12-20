@@ -31,3 +31,14 @@ def test_login_issues_cookie_and_authenticates_requests(client: BrowserClient):
     register(client)
     login(client)
 
+    assert client.cookies.get(SESSION_COOKIE)
+
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["user"]["username"] == "alice"
+
+    # An authenticated workspace request succeeds with that same cookie.
+    projects = client.get("/api/v1/projects")
+    assert projects.status_code == 200
+    assert projects.json() == {"items": [], "total": 0}
+
