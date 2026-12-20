@@ -93,6 +93,11 @@ e2e backend on `:8001`):
 
 ```bash
 VITE_PROXY_TARGET=http://127.0.0.1:8001 npm run dev
+```
+
+Do **not** replace the relative path with an absolute `http://<host>:<port>`
+URL — that re-creates the cross-site boundary above.
+
 ### Database lifecycle
 
 ```bash
@@ -114,6 +119,12 @@ uv run alembic upgrade head       # apply
 uv run alembic downgrade base     # roll back
 ```
 
+## Docker Compose (full stack)
+
+One command builds and runs everything — React, FastAPI, PostgreSQL — with no
+dependency on anything installed on the host except Docker:
+
+```bash
 ## Tests
 
 ```bash
