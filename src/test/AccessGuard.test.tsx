@@ -267,6 +267,16 @@ describe('session expiry vs other failures', () => {
       new ApiError(401, 'session_expired', 'Your session has expired. Please sign in again.')
     )
 
+    renderApp(['/projects'])
+
+    expect(
+      await screen.findByRole('heading', { name: /sign in to accessguard/i })
+    ).toBeInTheDocument()
+    // It redirects rather than parking an expired plate on the page.
+    expect(screen.queryByText(/session expired/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
