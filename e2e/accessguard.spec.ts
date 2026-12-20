@@ -325,4 +325,14 @@ test.describe('AccessGuard E2E', () => {
 
     // A refresh restores the session from the cookie alone.
     await page.goto('/projects')
+    await page.reload()
+    await expect(page).toHaveURL(/\/projects$/)
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    expect(await page.getByText(/session expired/i).count()).toBe(0)
+
+    // Logout revokes server-side. Replaying the old cookie must be refused
+    // and land on sign-in — not on an expired-session plate.
+    const staleToken = session!.value
+    await page
+      .getByRole('button', { name: new RegExp(account.username, 'i') })
 })
