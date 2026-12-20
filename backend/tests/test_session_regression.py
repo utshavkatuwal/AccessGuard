@@ -190,3 +190,13 @@ def test_database_unavailable_is_500_not_session_expired(monkeypatch):
     def _unavailable():
         raise RuntimeError("database unavailable")
 
+    monkeypatch.setattr("app.core.database.SessionLocal", _unavailable)
+
+    with BrowserClient(
+        app, base_url="http://localhost:5173", raise_server_exceptions=False
+    ) as broken:
+        response = broken.get("/api/v1/auth/me")
+
+    assert response.status_code == 500
+    assert response.status_code != 401
+    assert _error_code(response) == "internal_error"
