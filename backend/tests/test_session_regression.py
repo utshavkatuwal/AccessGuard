@@ -160,3 +160,13 @@ def test_validation_error_is_not_session_expired(client: BrowserClient):
 
     response = client.post("/api/v1/projects", json={"name": ""})
     assert response.status_code == 422
+    assert _error_code(response) == "validation_error"
+    assert response.status_code != 401
+
+
+def test_csrf_failure_is_not_session_expired(client: BrowserClient):
+    register(client)
+    login(client)
+
+    # Cookie present but the echoed header does not match it.
+    response = client.post(
