@@ -185,6 +185,16 @@ docker compose exec db psql -U accessguard -d accessguard \
 
 docker compose exec backend sh        # shell in the backend container
 docker compose exec frontend sh       # shell in the frontend container
+```
+
+### Health checks
+
+```bash
+docker compose ps                                   # STATUS column shows healthy
+curl http://localhost:3000/health                   # through the nginx proxy
+curl http://127.0.0.1:8000/health                   # direct to FastAPI
+curl -s http://localhost:3000/api/v1/auth/me        # 401 when signed out (expected)
+```
 ## Tests
 
 ```bash
