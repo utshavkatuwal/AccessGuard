@@ -58,3 +58,13 @@ describe('failure classification', () => {
 
     const notExpired = [
       new ApiError(0, 'network_error', 'x'),
+      new ApiError(400, 'validation_error', 'x'),
+      new ApiError(403, 'csrf_failed', 'x'),
+      new ApiError(404, 'not_found', 'x'),
+      new ApiError(409, 'conflict', 'x'),
+      new ApiError(422, 'validation_error', 'x'),
+      new ApiError(429, 'rate_limited', 'x'),
+      new ApiError(500, 'internal_error', 'x'),
+      new ApiError(503, 'unavailable', 'x'),
+    ]
+    for (const error of notExpired) {
