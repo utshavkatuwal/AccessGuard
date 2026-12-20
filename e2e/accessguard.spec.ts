@@ -63,7 +63,15 @@ async function registerAccount(page: Page, account: typeof ACCOUNT) {
   await page.getByRole('checkbox', { name: /workspace terms/i }).check()
   await page.getByRole('button', { name: /create account/i }).click()
   await expect(page).toHaveURL(/\/login$/)
+}
+
+async function signIn(
+  page: Page,
+  password: string,
+  account: typeof ACCOUNT = ACCOUNT
+) {
   await page.goto('/login')
+  await page.getByLabel(/username or email/i).fill(account.username)
   await page.getByLabel(/^password$/i).fill(password)
   // First sign-in of the browser profile requires the terms acknowledgement.
   const terms = page.getByRole('checkbox', { name: /i agree to the/i })
@@ -180,6 +188,7 @@ test.describe('AccessGuard E2E', () => {
     const consoleErrors = collectConsoleErrors(page)
 
     // --- Register a brand-new account -------------------------------
+    await registerAccount(page, ACCOUNT)
     await expect(page.getByRole('status')).toHaveText(/account created/i)
 
     // --- Sign in for the first time ---------------------------------
@@ -270,4 +279,6 @@ test.describe('AccessGuard E2E', () => {
 
     expect(consoleErrors).toEqual([])
   })
+
+  test('session survives refresh and navigation; revoked sessions return to sign-in', async ({
 })
