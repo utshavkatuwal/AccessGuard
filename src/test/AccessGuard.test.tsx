@@ -297,6 +297,16 @@ describe('session expiry vs other failures', () => {
   it('shows a server-error plate for a 500 instead of claiming expiry', async () => {
     mockProjects.list.mockRejectedValue(
       new ApiError(500, 'internal_error', 'Something went wrong on our side. Please try again.')
+    )
+
+    renderPage(<Projects />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/the request could not be completed/i)
+    expect(alert).toHaveTextContent(/something went wrong on our side/i)
+    expect(alert).not.toHaveTextContent(/session expired/i)
+    expect(alert).not.toHaveTextContent(/cannot reach/i)
+    // A retry is offered rather than a forced sign-out.
 describe('projects against the API', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
