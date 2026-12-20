@@ -140,3 +140,13 @@ def test_logout_revokes_and_a_new_login_issues_a_fresh_session(client: BrowserCl
 
     assert client.post("/api/v1/auth/logout").status_code == 204
 
+    login(client)
+    second = client.cookies.get(SESSION_COOKIE)
+    assert second and second != first
+
+    # The revoked token never comes back to life.
+    stale = BrowserClient(client.app, base_url="http://localhost:5173")
+    stale.cookies.set(SESSION_COOKIE, first)
+    assert stale.get("/api/v1/auth/me").status_code == 401
+    stale.close()
+
