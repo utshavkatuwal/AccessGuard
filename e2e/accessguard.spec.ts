@@ -345,4 +345,14 @@ test.describe('AccessGuard E2E', () => {
         value: staleToken,
         domain: '127.0.0.1',
         path: '/',
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ])
+    await page.goto('/dashboard')
+    await expect(page).toHaveURL(/\/login$/)
+    expect(await page.getByText(/session expired/i).count()).toBe(0)
+
+    expect(consoleErrors).toEqual([])
+  })
 })
