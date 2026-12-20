@@ -9,3 +9,14 @@ These pin down the behaviour the "Session expired" bug report depends on:
 * and failures that are NOT session expiry — validation, CSRF, and a database
   outage — must never be reported as one (a 500 must stay a 500).
 """
+
+from __future__ import annotations
+
+from sqlalchemy import text
+
+from tests.conftest import BrowserClient, create_project, login, register
+
+SESSION_COOKIE = "accessguard_session"
+
+
+def _error_code(response) -> str:
