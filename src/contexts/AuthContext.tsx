@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react'
 import type { User } from '@/types'
 import * as authService from '@/services/authService'
 
@@ -26,6 +26,12 @@ interface AuthContextType {
   }) => Promise<AuthResult>
   register: (input: RegisterInput) => Promise<AuthResult>
   logout: () => Promise<void>
+  /**
+   * The server rejected the session (401): clear local state immediately.
+   * No network call — there is nothing left to revoke, and the route guard
+   * sends the user back to sign in.
+   */
+  endSession: () => void
   isAuthenticated: boolean
 }
 
@@ -110,6 +116,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setStatus('anonymous')
   }
 
+  const endSession = useCallback(() => {
+    setUser(null)
+    setStatus('anonymous')
+  }, [])
+
   return (
     <AuthContext.Provider
       value={{
@@ -118,6 +129,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         register,
         logout,
+        endSession,
         isAuthenticated: status === 'authenticated' && user !== null,
       }}
     >
