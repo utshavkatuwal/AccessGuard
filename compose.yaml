@@ -28,3 +28,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+      start_period: 20s
+    networks: [internal]
+    # Deliberately no `ports:` — the database never leaves the internal network.
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
