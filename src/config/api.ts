@@ -49,6 +49,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Backend origin for error copy. A relative base (the normal case: the dev
+ * proxy or a same-origin reverse proxy) has no origin of its own — the page's
+ * origin is what actually carries the request.
+ */
+const backendOrigin = (base: string): string => {
+  if (/^https?:\/\//i.test(base)) {
+    return base.replace(/\/+$/, '').replace(/\/api\/v1$/, '')
+  }
+  return typeof window === 'undefined' ? base : window.location.origin
+}
+
 const readCsrfToken = (): string | null => {
   try {
     const match = document.cookie.match(/(?:^|;\s*)accessguard_csrf=([^;]+)/)
@@ -88,8 +100,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     throw new ApiError(
       0,
       'network_error',
-      'Cannot reach the AccessGuard backend. Make sure it is running on ' +
-        `${baseUrl().replace('/api/v1', '')} and try again.`
+      'Cannot reach the AccessGuard backend at ' +
+        `${backendOrigin(baseUrl())}. Make sure it is running and try again.`
     )
   }
 
