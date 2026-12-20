@@ -281,4 +281,15 @@ test.describe('AccessGuard E2E', () => {
   })
 
   test('session survives refresh and navigation; revoked sessions return to sign-in', async ({
+    page,
+  }) => {
+    test.slow()
+    const consoleErrors = collectConsoleErrors(page)
+
+    // Its own account, so this run never depends on another test's data.
+    const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
+    const account = {
+      username: `e2e_s_${run}`,
+      email: `e2e_s_${run}@accessguard-e2e.dev`,
+      password: 'E2e!passw0rd-2026',
 })
