@@ -314,4 +314,15 @@ test.describe('AccessGuard E2E', () => {
 
     // Navigation across every protected route: correct page, no expired plate.
     for (const route of APP_ROUTES) {
+      await page.goto(route)
+      await expect(page).toHaveURL(new RegExp(`${route}$`))
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+      expect(
+        await page.getByText(/session expired|session has expired/i).count(),
+        `no expired-session message on ${route}`
+      ).toBe(0)
+    }
+
+    // A refresh restores the session from the cookie alone.
+    await page.goto('/projects')
 })
