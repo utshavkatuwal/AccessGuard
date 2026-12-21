@@ -44,6 +44,12 @@ class Project(Base):
     roles: Mapped[list["TargetRole"]] = relationship(  # noqa: F821
         back_populates="project", cascade="all, delete-orphan", passive_deletes=True
     )
+    specifications: Mapped[list["ApiSpecification"]] = relationship(  # noqa: F821
+        back_populates="project", cascade="all, delete-orphan", passive_deletes=True
+    )
+    endpoints: Mapped[list["Endpoint"]] = relationship(  # noqa: F821
+        back_populates="project", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class AuthorizedTarget(Base):

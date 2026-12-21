@@ -82,7 +82,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
   const method = (init?.method ?? 'GET').toUpperCase()
   const headers = new Headers(init?.headers)
-  headers.set('Content-Type', 'application/json')
+  // FormData bodies carry their own multipart boundary — forcing JSON here
+  // would corrupt file uploads (specification import).
+  if (!(init?.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json')
+  }
   if (method !== 'GET' && method !== 'HEAD') {
     const csrf = readCsrfToken()
     if (csrf) headers.set('X-CSRF-Token', csrf)

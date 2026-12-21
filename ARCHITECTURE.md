@@ -1,13 +1,17 @@
 # AccessGuard — System Architecture
 
-This document describes the AccessGuard system as built in Phase 2: a React frontend,
-a FastAPI backend, and a local PostgreSQL database. It explains how components
-interact, where responsibilities belong, and how data moves through the system.
+This document describes the AccessGuard system as built through Phase 3: a React
+frontend, a FastAPI backend, and a local PostgreSQL database. It explains how
+components interact, where responsibilities belong, and how data moves through
+the system.
 
-Phase 2 delivers the application foundation: real accounts, server-managed sessions,
-and persisted projects, targets, test identities, and roles. Endpoint discovery,
-scanning, and authorization testing arrive in later phases — the extension points are
-documented in [Future Scanner Architecture](#7-future-scanner-architecture).
+Phases 2 and 3 deliver the application foundation: real accounts, server-managed
+sessions, persisted projects, targets, test identities, and roles, plus the
+**endpoint discovery engine** — API specification import (OpenAPI 3.0/3.1,
+Swagger 2.0), parse-only validation, and a server-paginated, project-scoped
+endpoint inventory. Scanning and authorization testing arrive in later phases —
+the extension points are documented in
+[Future Scanner Architecture](#8-future-scanner-architecture).
 
 ---
 
@@ -18,7 +22,7 @@ flowchart LR
     subgraph Browser["Browser — React + TypeScript + Vite"]
         P["Pages / Layouts / Components<br/>(presentation only)"]
         C["Contexts<br/>AuthContext · WorkspaceContext"]
-        S["Typed service layer<br/>auth · projects · targets · identities · roles"]
+        S["Typed service layer<br/>auth · projects · targets · identities · roles<br/>endpoints · specifications"]
         A["config/api.ts<br/>base URL · credentials · CSRF · ApiError"]
         P --> C --> S --> A
     end
@@ -35,7 +39,7 @@ flowchart LR
     end
 
     subgraph DB["PostgreSQL (local, user-space)"]
-        T[("users · sessions · projects<br/>targets · test_identities · roles<br/>audit_events")]
+        T[("users · sessions · projects<br/>targets · test_identities · roles<br/>api_specifications · endpoints<br/>audit_events")]
     end
 
     A -->|"fetch, credentials:include<br/>X-CSRF-Token"| MW
@@ -71,9 +75,11 @@ AccessGuard/
 │   │   ├── api.ts             ← centralized API configuration + apiFetch + ApiError
 │   │   └── navigation.ts      ← sidebar navigation model
 │   ├── services/              ← typed API services (auth, projects, targets,
-│   │                            identities, roles) — the only fetch call sites
+│   │                            identities, roles, endpoints, specifications)
+│   │                            — the only fetch call sites
 │   ├── contexts/              ← AuthContext (session), WorkspaceContext (data façade)
-│   ├── pages/ · components/   ← presentation (titanium design system)
+│   ├── pages/ · components/   ← presentation (titanium design system),
+│   │                            incl. SpecImportDialog (import wizard)
 │   ├── types.ts               ← shared entity contracts
 │   └── test/                  ← vitest component/integration tests
 ├── e2e/                       ← Playwright end-to-end tests (real backend + DB)
@@ -85,13 +91,15 @@ AccessGuard/
     └── app/
         ├── main.py            ← app factory: middleware, CORS, routers, error handlers
         ├── core/              ← config (pydantic-settings) · database · security ·
-        │                        dependencies · errors
+        │                        dependencies · errors · openapi_parser (parse-only)
         ├── api/v1/            ← router.py + endpoints/ (auth, projects, targets,
-        │                        test_identities, roles, audit)
+        │                        test_identities, roles, audit, inventory,
+        │                        specifications)
         ├── models/            ← SQLAlchemy 2.x mapped classes
         ├── schemas/           ← Pydantic v2 request/response contracts
-        ├── services/          ← business logic per domain
-        ├── repositories/      ← data access per domain
+        ├── services/          ← business logic per domain (incl. spec import
+        │                        pipeline + endpoint service)
+        ├── repositories/      ← data access per domain (endpoint_repo, spec_repo)
         └── middleware/        ← csrf.py, security_headers.py
 ```
 
@@ -150,6 +158,9 @@ erDiagram
     projects ||--o{ targets : "contains"
     projects ||--o{ test_identities : "contains"
     projects ||--o{ roles : "defines target-app roles"
+    projects ||--o{ api_specifications : "imports specs"
+    projects ||--o{ endpoints : "contains inventory"
+    api_specifications ||--o{ endpoints : "discovered from (SET NULL)"
     roles ||--o{ test_identities : "assigned (RESTRICT on delete)"
 
     users {
@@ -217,6 +228,40 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    api_specifications {
+        uuid id PK
+        uuid project_id FK "CASCADE"
+        varchar original_filename "sanitized — never written to disk"
+        varchar spec_version "3.1.0 | 2.0 | …"
+        varchar spec_format "openapi | swagger"
+        varchar spec_title
+        varchar import_status "imported"
+        varchar content_hash "sha256 of normalized text — repeat-import marker, not unique"
+        text raw_content "original spec text, ≤ 2 MiB, audit only"
+        integer operation_count
+        timestamptz imported_at
+        uuid created_by FK "SET NULL"
+    }
+    endpoints {
+        uuid id PK
+        uuid project_id FK "CASCADE"
+        uuid specification_id FK "SET NULL — spec deletion keeps endpoints"
+        varchar method "GET · POST · … (unique with project_id + path)"
+        varchar path
+        varchar operation_id "nullable"
+        varchar summary
+        text description
+        varchar category "transparent label, never a vuln claim"
+        jsonb tags
+        jsonb security "{required[], optional[], inherited}"
+        jsonb parameters
+        jsonb request_body "nullable"
+        jsonb responses
+        boolean deprecated
+        varchar discovery_source "openapi_import | manual"
+        timestamptz created_at
+        timestamptz updated_at
+    }
     audit_events {
         bigint id PK
         uuid user_id FK "SET NULL"
@@ -231,14 +276,21 @@ erDiagram
 ### Ownership rules
 
 - One platform user owns many **projects**; one project contains many **targets**,
-  **test identities**, and **target-application roles**.
+  **test identities**, **target-application roles**, **API specifications**, and
+  **endpoints**.
 - One user owns many **sessions** (concurrent devices).
 - Important actions append **audit events** (registration, login, logout, project
-  create/update/delete, target configuration changes, identity/role changes).
+  create/update/delete, target configuration changes, identity/role changes,
+  specification imports).
 - Every query is owner-scoped in the repository layer. Another user's resource
   returns **404**, never 403, so the API never confirms that an id exists.
-- Deleting a project cascades its targets, identities, and roles. Deleting a role
-  still referenced by an identity returns **409** (RESTRICT).
+- Deleting a project cascades its targets, identities, roles, specifications, and
+  endpoints. Deleting a role still referenced by an identity returns **409**
+  (RESTRICT). Deleting a *specification* keeps its endpoints
+  (`specification_id → SET NULL`): the inventory is never silently reduced by
+  cleaning up import history.
+- `endpoints` is unique on `(project_id, method, path)` — GET and DELETE on the
+  same path are distinct operations; a duplicate manual create returns **409**.
 
 ### Platform roles vs. target-application roles
 
@@ -350,7 +402,8 @@ Component → Context (state) → Service (typed call) → config/api.ts (fetch)
   `/api` to FastAPI and the browser stays same-origin — the `SameSite=Lax`
   session cookie is therefore always stored and sent.
 - **Services** (`authService`, `projectsService`, `targetsService`,
-  `identitiesService`, `rolesService`) define request and response types and map
+  `identitiesService`, `rolesService`, `endpointsService`,
+  `specificationsService`) define request and response types and map
   JSON to entity contracts. Presentation components never construct URLs or read
   cookies.
 - **AuthContext** owns the session lifecycle: `status: checking | authenticated |
@@ -370,7 +423,91 @@ Component → Context (state) → Service (typed call) → config/api.ts (fetch)
 
 ---
 
-## 6. Local Development Workflow
+## 6. Endpoint Discovery Engine (Phase 3)
+
+Endpoint discovery turns an API specification document into a persisted,
+project-scoped inventory — **parse-only, never active**. No request is ever
+sent to a described target, nothing is crawled or probed, and uploaded content
+is never executed.
+
+### Import flow
+
+```mermaid
+flowchart TD
+    U["User: upload file or paste text<br/>(.json · .yaml · .yml, ≤ 2 MiB)"] --> G{"Guards<br/>extension · MIME · size ·<br/>sanitized filename · no path traversal"}
+    G -->|"rejected"| R1["415 / 413 / 400<br/>nothing persisted"]
+    G --> P["Parser (in memory only)<br/>OpenAPI 3.0/3.1 or Swagger 2.0<br/>yaml.safe_load · local $ref only ·<br/>anchor/depth/count limits"]
+    P --> V{"Valid?"}
+    V -->|"no"| R2["Preview with errors[]<br/>nothing persisted"]
+    V -->|"yes"| PRE["PREVIEW (persist-free)<br/>title · version · paths · operations ·<br/>methods · tags · auth schemes ·<br/>warnings · skipped · duplicate hash"]
+    PRE -->|"Back / Cancel"| X["Discard"]
+    PRE -->|"Confirm"| TX["ONE TRANSACTION<br/>upsert api_specifications + diff<br/>against existing endpoints"]
+    TX --> SUM["SUMMARY<br/>total · new · updated · unchanged ·<br/>skipped · warnings"]
+    SUM --> INV["Inventory (server-paginated)<br/>search · filter · sort · detail drawer"]
+```
+
+### Semantics
+
+- **Validate ≠ import.** `POST …/specifications/validate` parses and returns a
+  `SpecPreview` without writing anything. Only `POST …/specifications` (multipart
+  file) or `POST …/specifications/text` (pasted body) persists, inside a single
+  transaction: either the specification and all its operations land, or nothing
+  does.
+- **Diff, never delete.** Each imported operation is matched to an existing row
+  by `(project_id, method, path)` and classified as new / updated / unchanged /
+  skipped. Endpoints that are *absent* from a newer specification are **never**
+  removed — an import can only add or refresh. The `category` field is excluded
+  from the diff, so a user's manual classification survives re-imports.
+- **Idempotent re-import.** `content_hash` (sha256 of normalized text) flags a
+  repeat import in the preview; re-importing an identical file reports
+  `0 new, N unchanged`.
+- **Classification is a label.** `category` is derived transparently from tags,
+  operationId, and path segments (first match wins). It is a navigation aid,
+  never a vulnerability claim.
+- **Raw spec retention.** The original text (≤ 2 MiB) is stored in
+  `api_specifications.raw_content` for audit; filenames are sanitized
+  (directory components stripped) and never written to disk.
+
+### Routes (all owner-scoped; foreign ids return 404)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/projects/{id}/endpoints` | Paginated inventory: `q`, `method`, `category`, `tag`, `auth`, `source`, `sort`, `order`, `page`, `pageSize` |
+| `POST` | `/projects/{id}/endpoints` | Manual create (409 on duplicate method+path) |
+| `GET` | `/endpoints/{id}` | Full detail (parameters, request body, responses, security) |
+| `PATCH` | `/endpoints/{id}` | Metadata edit (category, summary, description, tags) |
+| `DELETE` | `/endpoints/{id}` | Remove one endpoint |
+| `GET` | `/endpoints/summary` | Real totals + per-method/per-category counts |
+| `POST` | `/projects/{id}/specifications/validate` | Persist-free preview |
+| `POST` | `/projects/{id}/specifications` | Import via multipart upload |
+| `POST` | `/projects/{id}/specifications/text` | Import via pasted text |
+| `GET` | `/projects/{id}/specifications` | Import history with endpoint counts |
+| `GET` | `/specifications/{id}` | One specification record |
+| `DELETE` | `/specifications/{id}` | Delete spec record; endpoints survive (SET NULL) |
+
+### Security boundaries
+
+- **Parse-only**: `openapi_parser.py` never opens a socket. External `$ref`
+  targets (http/https/file/relative) are reported as warnings, never fetched;
+  only local `#/…` JSON-pointers resolve, with depth (10) and count (5000)
+  limits and cycle checks.
+- **Hostile-input limits**: 2 MiB document, 2000 paths, 5000 operations,
+  100 YAML anchors, 64 nesting depth, 500-char paths — enforced before and
+  during parsing (`yaml.safe_load` only).
+- **File handling**: extension allowlist (`.json/.yaml/.yml`), MIME/extension
+  validation, filename sanitization (no traversal, no directory components),
+  and the size cap are enforced server-side regardless of what the client did.
+- **No leakage**: parser and import failures surface as structured
+  `error.code` + friendly message; internal paths and stack traces stay in the
+  server log.
+- **Authorization**: every route resolves the project through the session
+  owner — a project id from the UI is a request, not a grant (verified by the
+  ownership tests: foreign list/detail return 404, foreign delete 403 and has
+  no effect).
+
+---
+
+## 7. Local Development Workflow
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
@@ -414,14 +551,16 @@ Environment variables (all secrets live in gitignored `.env` files):
 
 ---
 
-## 7. Future Scanner Architecture
+## 8. Future Scanner Architecture
 
 Phase 2 makes **no outbound requests to any target**. Later phases add scanning
 without restructuring the application:
 
-- **New aggregates via Alembic** — `scan_runs`, `discovered_endpoints`,
-  `findings`, and `evidence` tables hang off `targets` (FK), never off free-form
-  URLs. Migrations extend the schema; no existing table is repurposed.
+- **New aggregates via Alembic** — Phase 3 already added `api_specifications`
+  and `endpoints` (both hanging off `projects`); future phases add `scan_runs`,
+  `findings`, and `evidence` the same way — off `targets` (FK), never off
+  free-form URLs. Migrations extend the schema; no existing table is
+  repurposed.
 - **New package `app/services/scanner/`** — discovery services, authorization-testing
   services, and run orchestration live apart from ordinary API handling. The API
   layer only *enqueues* work (a future outbox table) and *reads* results; execution
@@ -441,10 +580,10 @@ without restructuring the application:
 
 ---
 
-## 8. Testing Strategy
+## 9. Testing Strategy
 
 | Suite | Scope | Isolation |
 |---|---|---|
-| `backend/tests` (pytest + httpx) | Registration, login, sessions, CSRF, rate limits, project/target/identity/role CRUD, ownership (IDOR), validation, audit, DB constraints | `accessguard_test` database; migrations run per session; never the dev DB |
-| `src/test` (vitest + testing-library) | Auth bootstrap, login/register flows, protected routing, logout, workspace CRUD against mocked services, loading/error/empty states, theme | jsdom; `fetch`/services mocked; no real network |
+| `backend/tests` (pytest + httpx) | Registration, login, sessions, CSRF, rate limits, project/target/identity/role CRUD, ownership (IDOR), validation, audit, DB constraints; **OpenAPI/Swagger parsing (30 tests)** — formats, `$ref` locality, limits, classification, hostile input; **endpoint discovery (37 tests)** — validate/preview/import, diff counts, inventory filters/pagination/sort, manual CRUD, ownership | `accessguard_test` database; migrations run per session; never the dev DB |
+| `src/test` (vitest + testing-library) | Auth bootstrap, login/register flows, protected routing, logout, workspace CRUD against mocked services, loading/error/empty states, theme; **endpoint inventory + import wizard** — server-paginated list, filters, detail drawer, validate → preview → confirm → summary, conflict/empty/error states | jsdom; `fetch`/services mocked; no real network |
 | `e2e/` (Playwright + axe) | Full stack: register → login → session persistence → CRUD → logout → route protection, both themes, mobile, axe accessibility, zero console errors | Playwright starts Vite **and** the backend against `accessguard_e2e` |

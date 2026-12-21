@@ -8,13 +8,13 @@ import React, {
 } from 'react'
 import { ApiError } from '@/config/api'
 import { useAuth } from '@/contexts/AuthContext'
+import * as endpointsService from '@/services/endpointsService'
 import * as identitiesService from '@/services/identitiesService'
 import * as projectsService from '@/services/projectsService'
 import * as rolesService from '@/services/rolesService'
 import * as targetsService from '@/services/targetsService'
 import { createEmptyWorkspace } from '@/services/workspaceService'
 import type {
-  Endpoint,
   Project,
   RoleDefinition,
   TestConfiguration,
@@ -27,13 +27,14 @@ const PREFERENCES_KEY = 'accessguard-workspace-preferences'
 const readPreferences = (): WorkspacePreferences => {
   try {
     const raw = window.localStorage.getItem(PREFERENCES_KEY)
-    if (!raw) return { compactTables: false }
+    if (!raw) return { compactTables: false, endpointsProjectId: null }
     const parsed = JSON.parse(raw) as Partial<WorkspacePreferences>
     return {
       compactTables: Boolean(parsed.compactTables),
+      endpointsProjectId: parsed.endpointsProjectId ?? null,
     }
   } catch {
-    return { compactTables: false }
+    return { compactTables: false, endpointsProjectId: null }
   }
 }
 
@@ -54,11 +55,18 @@ interface WorkspaceContextValue {
   reload: () => void
 
   projects: Project[]
-  endpoints: Endpoint[]
+  /** Real server-side count of discovered endpoints across owned projects. */
+  endpointCount: number
   roles: RoleDefinition[]
   identities: TestIdentity[]
   testConfig: TestConfiguration
   preferences: WorkspacePreferences
+
+  /** Runs a request, ending the session on a genuine 401. Pages use this
+   *  for their own fetches so every call handles expiry identically. */
+  guard: <T>(run: () => Promise<T>) => Promise<T>
+  /** Re-reads the server-side endpoint count (after import/delete). */
+  refreshEndpointCount: () => Promise<void>
 
   createProject: (input: Omit<Project, 'id' | 'createdAt'>) => Promise<Project>
   updateProject: (
@@ -67,9 +75,6 @@ interface WorkspaceContextValue {
   ) => Promise<void>
   deleteProject: (id: string) => Promise<void>
   clearProjects: () => Promise<void>
-
-  addEndpoint: (input: Omit<Endpoint, 'id'>) => Endpoint
-  deleteEndpoint: (id: number) => void
 
   addIdentity: (
     projectId: string,
@@ -125,7 +130,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
   const [status, setStatus] = useState<WorkspaceStatus>('loading')
   const [error, setError] = useState<WorkspaceError | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
-  const [endpoints, setEndpoints] = useState<Endpoint[]>(initialWorkspace.endpoints)
+  const [endpointCount, setEndpointCount] = useState(0)
   const [identities, setIdentities] = useState<TestIdentity[]>([])
   const [roles, setRoles] = useState<RoleDefinition[]>([])
   const [testConfig, setTestConfig] = useState<TestConfiguration>(
@@ -150,12 +155,20 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     const currentId = ++loadId.current
     const ownerId = sessionKey
 
-    Promise.all([projectsService.list(), rolesService.list(), identitiesService.list()])
-      .then(([loadedProjects, loadedRoles, loadedIdentities]) => {
+    Promise.all([
+      projectsService.list(),
+      rolesService.list(),
+      identitiesService.list(),
+      // The endpoint count is real server data — the dashboard never shows
+      // a fabricated or session-local number.
+      endpointsService.summary(),
+    ])
+      .then(([loadedProjects, loadedRoles, loadedIdentities, endpointSummary]) => {
         if (currentId !== loadId.current) return
         setProjects(loadedProjects)
         setRoles(loadedRoles)
         setIdentities(loadedIdentities)
+        setEndpointCount(endpointSummary.total)
         setLoadedBy(ownerId)
         setStatus('ready')
         setError(null)
@@ -198,6 +211,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // ── Projects ────────────────────────────────────────────────────────────
 
+  const refreshEndpointCount = useCallback(async () => {
+    // guard ends the session on a genuine 401; any other failure keeps the
+    // last known count rather than blanking the dashboard.
+    const next = await guard(() => endpointsService.summary())
+    setEndpointCount(next.total)
+  }, [guard])
+
   const createProject = useCallback(
     async (input: Omit<Project, 'id' | 'createdAt'>): Promise<Project> => {
       const created = await guard(() => projectsService.create(input))
@@ -223,7 +243,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     setTestConfig((prev) =>
       prev.projectId === id ? { ...prev, projectId: null } : prev
     )
-  }, [guard])
+    // The project's endpoints went with it — recount from the server.
+    refreshEndpointCount().catch(() => undefined)
+  }, [guard, refreshEndpointCount])
 
   const clearProjects = useCallback(async () => {
     // Sequential deletes: the spec's bulk action maps to per-project DELETE.
@@ -235,22 +257,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     setIdentities([])
     setRoles((prev) => prev.filter((role) => !ids.includes(role.projectId)))
     setTestConfig((prev) => ({ ...prev, projectId: null }))
+    // Every project (and therefore every endpoint) is gone.
+    setEndpointCount(0)
   }, [projects, guard])
-
-  // ── Endpoints (session-local until endpoint discovery ships) ────────────
-
-  const addEndpoint = useCallback((input: Omit<Endpoint, 'id'>): Endpoint => {
-    const created: Endpoint = {
-      ...input,
-      id: Date.now(),
-    }
-    setEndpoints((prev) => [...prev, created])
-    return created
-  }, [])
-
-  const deleteEndpoint = useCallback((id: number) => {
-    setEndpoints((prev) => prev.filter((endpoint) => endpoint.id !== id))
-  }, [])
 
   // ── Test identities ─────────────────────────────────────────────────────
 
@@ -332,17 +341,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
         error: dataVisible ? error : null,
         reload,
         projects: dataVisible ? projects : [],
-        endpoints,
+        endpointCount: dataVisible ? endpointCount : 0,
         roles: dataVisible ? roles : [],
         identities: dataVisible ? identities : [],
         testConfig,
         preferences,
+        guard,
+        refreshEndpointCount,
         createProject,
         updateProject,
         deleteProject,
         clearProjects,
-        addEndpoint,
-        deleteEndpoint,
         addIdentity,
         updateIdentity,
         deleteIdentity,

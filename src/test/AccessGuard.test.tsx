@@ -17,7 +17,16 @@ import TestRuns from '@/pages/TestRuns'
 import Findings from '@/pages/Findings'
 import Reports from '@/pages/Reports'
 import { ApiError } from '@/config/api'
-import type { Project, RoleDefinition, TestIdentity, User } from '@/types'
+import type {
+  EndpointDetail,
+  EndpointSummary,
+  ImportSummary,
+  Project,
+  RoleDefinition,
+  SpecPreview,
+  TestIdentity,
+  User,
+} from '@/types'
 
 // The service layer is the single seam to the backend: tests exercise the real
 // contexts and pages against mocked services — never against fabricated page
@@ -46,17 +55,36 @@ vi.mock('@/services/targetsService', () => ({
   upsert: vi.fn(),
   remove: vi.fn(),
 }))
+vi.mock('@/services/endpointsService', () => ({
+  list: vi.fn(),
+  get: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+  summary: vi.fn(),
+}))
+vi.mock('@/services/specificationsService', () => ({
+  validate: vi.fn(),
+  importText: vi.fn(),
+  importFile: vi.fn(),
+  list: vi.fn(),
+  remove: vi.fn(),
+}))
 
 import * as authService from '@/services/authService'
+import * as endpointsService from '@/services/endpointsService'
 import * as identitiesService from '@/services/identitiesService'
 import * as projectsService from '@/services/projectsService'
 import * as rolesService from '@/services/rolesService'
+import * as specificationsService from '@/services/specificationsService'
 import * as targetsService from '@/services/targetsService'
 
 const mockAuth = vi.mocked(authService)
+const mockEndpoints = vi.mocked(endpointsService)
 const mockProjects = vi.mocked(projectsService)
 const mockRoles = vi.mocked(rolesService)
 const mockIdentities = vi.mocked(identitiesService)
+const mockSpecs = vi.mocked(specificationsService)
 const mockTargets = vi.mocked(targetsService)
 
 const TEST_USER: User = {
@@ -125,6 +153,11 @@ function signInAs(user: User | null = TEST_USER) {
   mockProjects.list.mockResolvedValue([])
   mockRoles.list.mockResolvedValue([])
   mockIdentities.list.mockResolvedValue([])
+  mockEndpoints.summary.mockResolvedValue({
+    total: 0,
+    byMethod: {},
+    byCategory: {},
+  })
 }
 
 describe('backend not configured', () => {
@@ -529,33 +562,6 @@ describe('workspace views and local state', () => {
     expect(screen.queryByText(/dev data/i)).not.toBeInTheDocument()
   })
 
-  it('starts with no endpoints and supports adding and filtering them', async () => {
-    const user = userEvent.setup()
-    renderPage(<Endpoints />)
-
-    expect(
-      await screen.findByText(/no endpoints discovered yet\./i)
-    ).toBeInTheDocument()
-
-    // Add two endpoints through the form.
-    await user.type(screen.getByLabelText(/endpoint path/i), '/api/v1/orders')
-    await user.click(screen.getByRole('button', { name: /^add endpoint$/i }))
-    expect(await screen.findByText('/api/v1/orders')).toBeInTheDocument()
-
-    await user.type(screen.getByLabelText(/endpoint path/i), '/api/v1/users')
-    await user.click(screen.getByRole('button', { name: /^add endpoint$/i }))
-    expect(await screen.findByText('/api/v1/users')).toBeInTheDocument()
-
-    // Search narrows the table, reset restores it.
-    await user.type(screen.getByLabelText(/search endpoints/i), 'orders')
-    expect(screen.getByText('/api/v1/orders')).toBeInTheDocument()
-    expect(screen.queryByText('/api/v1/users')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /reset filters/i }))
-    expect(screen.getByText('/api/v1/users')).toBeInTheDocument()
-    expect(screen.getByText('Showing 2 of 2 endpoints')).toBeInTheDocument()
-  })
-
   it('renders empty states for test runs, findings, and reports', async () => {
     renderPage(<TestRuns />)
     expect(await screen.findByText(/no test runs available\./i)).toBeInTheDocument()
@@ -580,5 +586,329 @@ describe('workspace views and local state', () => {
     await user.click(toggle)
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     expect(window.localStorage.getItem('accessguard-theme-preference')).toBe('dark')
+  })
+})
+
+// ── Endpoint discovery (Phase 3) ──────────────────────────────────────────
+// The inventory is server-paginated and project-scoped: these tests exercise
+// the real page against mocked services, never fabricated page fixtures.
+
+const DISCOVERY_PROJECT: Project = {
+  id: 'p-disc',
+  name: 'Discovery API',
+  description: 'Specification-backed inventory',
+  targetUrl: null,
+  environment: 'Development',
+  scopeSummary: '/api/*',
+  createdAt: '2026-12-20T09:00:00.000Z',
+}
+
+const ENDPOINT_ROW: EndpointSummary = {
+  id: 'e-1',
+  projectId: 'p-disc',
+  specificationId: 's-1',
+  method: 'GET',
+  path: '/api/v1/users/{user_id}',
+  operationId: 'getUser',
+  summary: 'Fetch user',
+  category: 'user_management',
+  tags: ['users'],
+  security: { required: ['bearerAuth'], optional: [], inherited: true },
+  deprecated: false,
+  discoverySource: 'openapi_import',
+  updatedAt: '2026-12-20T09:30:00.000Z',
+}
+
+const ENDPOINT_DETAIL: EndpointDetail = {
+  ...ENDPOINT_ROW,
+  description: 'Returns a single user record.',
+  parameters: [
+    {
+      name: 'user_id',
+      in: 'path',
+      required: true,
+      description: 'User identifier',
+      schema: { type: 'string' },
+    },
+  ],
+  requestBody: {
+    required: true,
+    content: { 'application/json': { type: 'object' } },
+  },
+  responses: {
+    '200': {
+      description: 'OK',
+      content: { 'application/json': { type: 'object' } },
+    },
+  },
+  createdAt: '2026-12-20T09:30:00.000Z',
+}
+
+const VALID_PREVIEW: SpecPreview = {
+  valid: true,
+  title: 'Discovery API',
+  documentVersion: '1.0.0',
+  specVersion: '3.1.0',
+  specFormat: 'openapi',
+  pathsCount: 3,
+  operationsCount: 4,
+  methods: ['GET', 'POST'],
+  tags: ['users'],
+  securitySchemes: [
+    { key: 'bearerAuth', type: 'http', scheme: 'bearer', location: '', parameterName: '' },
+  ],
+  warnings: [],
+  skipped: [],
+  errors: [],
+  duplicateContentHash: false,
+}
+
+const IMPORT_RESULT: ImportSummary = {
+  specification: {
+    id: 's-1',
+    projectId: 'p-disc',
+    originalFilename: 'api.json',
+    specVersion: '3.1.0',
+    specFormat: 'openapi',
+    specTitle: 'Discovery API',
+    importStatus: 'imported',
+    contentHash: 'abc123',
+    operationCount: 4,
+    endpointCount: 4,
+    importedAt: '2026-12-20T10:00:00.000Z',
+    createdBy: 'u-1',
+  },
+  totalOperations: 4,
+  new: 3,
+  updated: 1,
+  unchanged: 0,
+  skipped: [{ path: '/broken', method: 'GET', reason: 'Malformed path' }],
+  warnings: [],
+}
+
+/** Signed in with one project — the discovery page's baseline. */
+function signInWithProject() {
+  signInAs()
+  mockProjects.list.mockResolvedValue([DISCOVERY_PROJECT])
+}
+
+describe('endpoint inventory against the API', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
+    vi.clearAllMocks()
+    signInWithProject()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('asks for a project first when none exist', async () => {
+    mockProjects.list.mockResolvedValue([])
+    renderPage(<Endpoints />)
+
+    expect(
+      await screen.findByText(/no projects have been created yet\./i)
+    ).toBeInTheDocument()
+    expect(mockEndpoints.list).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole('button', { name: /import specification/i })
+    ).toBeDisabled()
+  })
+
+  it('renders the server page with real counts and no mock rows', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [ENDPOINT_ROW], total: 42 })
+    renderPage(<Endpoints />)
+
+    expect(await screen.findByText('/api/v1/users/{user_id}')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1–25 of 42 endpoints')).toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('Required · bearerAuth')).toBeInTheDocument()
+    expect(screen.getByText('Imported')).toBeInTheDocument()
+    expect(screen.queryByText(/mock/i)).not.toBeInTheDocument()
+
+    // One request, project-scoped, server-paginated.
+    expect(mockEndpoints.list).toHaveBeenCalledTimes(1)
+    const [projectId, params] = mockEndpoints.list.mock.calls[0]
+    expect(projectId).toBe('p-disc')
+    expect(params).toMatchObject({ page: 1, pageSize: 25, sort: 'path', order: 'asc' })
+  })
+
+  it('shows the empty state and a working manual add', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [], total: 0 })
+    mockEndpoints.create.mockResolvedValue({
+      ...ENDPOINT_DETAIL,
+      discoverySource: 'manual',
+      specificationId: null,
+      method: 'GET',
+      path: '/manual/thing',
+    })
+    const user = userEvent.setup()
+    renderPage(<Endpoints />)
+
+    expect(
+      await screen.findByText(/no endpoints in this project yet\./i)
+    ).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/endpoint path/i), '/manual/thing')
+    await user.click(screen.getByRole('button', { name: /^add endpoint$/i }))
+
+    expect(await screen.findByText(/added endpoint GET/i)).toBeInTheDocument()
+    expect(mockEndpoints.create).toHaveBeenCalledWith(
+      'p-disc',
+      expect.objectContaining({ method: 'GET', path: '/manual/thing' })
+    )
+  })
+
+  it('surfaces a duplicate manual endpoint as a conflict, not success', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [], total: 0 })
+    mockEndpoints.create.mockRejectedValue(
+      new ApiError(409, 'endpoint_exists', 'An endpoint with this method and path already exists in this project.')
+    )
+    const user = userEvent.setup()
+    renderPage(<Endpoints />)
+
+    await screen.findByText(/no endpoints in this project yet\./i)
+    await user.type(screen.getByLabelText(/endpoint path/i), '/dup')
+    await user.click(screen.getByRole('button', { name: /^add endpoint$/i }))
+
+    expect(await screen.findByText(/already exists in this project/i)).toBeInTheDocument()
+    expect(screen.queryByText(/added endpoint/i)).not.toBeInTheDocument()
+  })
+
+  it('passes search and filters to the server and shows a filter empty state', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [], total: 0 })
+    const user = userEvent.setup()
+    renderPage(<Endpoints />)
+
+    await screen.findByText(/no endpoints in this project yet\./i)
+    await user.type(screen.getByLabelText(/search endpoints/i), 'orders')
+    await user.selectOptions(screen.getByLabelText(/filter by http method/i), 'POST')
+
+    await waitFor(() => {
+      const last = mockEndpoints.list.mock.calls.at(-1)?.[1]
+      expect(last).toMatchObject({ q: 'orders', method: 'POST' })
+    })
+    expect(await screen.findByText(/no endpoints match these filters/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /clear filters/i }))
+    await waitFor(() => {
+      const last = mockEndpoints.list.mock.calls.at(-1)?.[1]
+      expect(last).toMatchObject({ q: undefined, method: undefined })
+    })
+  })
+
+  it('opens the detail drawer with parameters, body, responses, and security', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [ENDPOINT_ROW], total: 1 })
+    mockEndpoints.get.mockResolvedValue(ENDPOINT_DETAIL)
+    const user = userEvent.setup()
+    renderPage(<Endpoints />)
+
+    await user.click(await screen.findByText('/api/v1/users/{user_id}'))
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    // Full detail is fetched separately from the list row.
+    await waitFor(() => expect(mockEndpoints.get).toHaveBeenCalledWith('e-1'))
+    expect(await screen.findByText('user_id')).toBeInTheDocument()
+    expect(screen.getByText(/required body/i)).toBeInTheDocument()
+    expect(screen.getByText('200')).toBeInTheDocument()
+    expect(screen.getByText('bearerAuth')).toBeInTheDocument()
+    expect(screen.getByText(/no requests were sent/i)).toBeInTheDocument()
+  })
+
+  it('shows a server error plate when the list request fails', async () => {
+    mockEndpoints.list.mockRejectedValue(
+      new ApiError(500, 'internal_error', 'Something went wrong on the server.')
+    )
+    renderPage(<Endpoints />)
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText(/something went wrong on the server/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+
+  it('validates, previews, confirms, and reports an import', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [], total: 0 })
+    mockSpecs.validate.mockResolvedValue(VALID_PREVIEW)
+    mockSpecs.importText.mockResolvedValue(IMPORT_RESULT)
+    const user = userEvent.setup()
+    renderPage(<Endpoints />)
+
+    await user.click(await screen.findByRole('button', { name: /import specification/i }))
+    const dialog = await screen.findByRole('dialog')
+
+    // Paste flow: validate without persisting anything.
+    await user.click(within(dialog).getByRole('tab', { name: /paste text/i }))
+    await user.click(within(dialog).getByLabelText(/specification document/i))
+    await user.paste('{"openapi":"3.1.0"}')
+    await user.click(within(dialog).getByRole('button', { name: /validate specification/i }))
+
+    // Preview: metadata only, nothing written yet.
+    expect(await within(dialog).findByText('Discovery API')).toBeInTheDocument()
+    expect(within(dialog).getByText('openapi 3.1.0')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        (_content, element) =>
+          element?.tagName === 'LI' &&
+          (element.textContent ?? '').includes('bearerAuth — http (bearer)')
+      )
+    ).toBeInTheDocument()
+    expect(mockSpecs.importText).not.toHaveBeenCalled()
+    expect(mockEndpoints.list).toHaveBeenCalledTimes(1) // still the initial load
+
+    // Confirm → transactional import → exact counts.
+    await user.click(within(dialog).getByRole('button', { name: /import 4 operations/i }))
+    expect(await within(dialog).findByText('Import summary')).toBeInTheDocument()
+    expect(within(dialog).getByText('3')).toBeInTheDocument() // new
+    expect(within(dialog).getByText('1')).toBeInTheDocument() // updated
+    expect(
+      within(dialog).getByText(
+        (_content, element) =>
+          element?.tagName === 'SPAN' &&
+          (element.textContent ?? '').includes('/broken')
+      )
+    ).toBeInTheDocument() // skipped shown
+    expect(mockSpecs.importText).toHaveBeenCalledWith(
+      'p-disc',
+      '{"openapi":"3.1.0"}',
+      undefined
+    )
+    // The inventory refetches after a confirmed import.
+    await waitFor(() => expect(mockEndpoints.list.mock.calls.length).toBeGreaterThan(1))
+  })
+
+  it('reports validation errors without ever reaching import', async () => {
+    mockEndpoints.list.mockResolvedValue({ items: [], total: 0 })
+    mockSpecs.validate.mockResolvedValue({
+      ...VALID_PREVIEW,
+      valid: false,
+      errors: ['Unsupported OpenAPI version 4.0.0.'],
+    })
+    const user = userEvent.setup()
+    renderPage(<Endpoints />)
+
+    await user.click(await screen.findByRole('button', { name: /import specification/i }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('tab', { name: /paste text/i }))
+    await user.click(within(dialog).getByLabelText(/specification document/i))
+    await user.paste('{bad')
+    await user.click(within(dialog).getByRole('button', { name: /validate specification/i }))
+
+    expect(await within(dialog).findByText(/cannot be imported/i)).toBeInTheDocument()
+    expect(within(dialog).getByText(/unsupported openapi version/i)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /import \d+ operations/i })).toBeNull()
+    expect(mockSpecs.importText).not.toHaveBeenCalled()
+  })
+
+  it('shows a real endpoint count on the dashboard after import', async () => {
+    mockEndpoints.summary.mockResolvedValue({
+      total: 12,
+      byMethod: { GET: 8, POST: 4 },
+      byCategory: { resource_management: 12 },
+    })
+    renderPage(<Dashboard />)
+
+    expect(await screen.findByText(/no scans have been run yet\./i)).toBeInTheDocument()
+    expect(await screen.findByText('12')).toBeInTheDocument()
   })
 })

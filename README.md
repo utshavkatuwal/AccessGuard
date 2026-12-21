@@ -6,7 +6,7 @@ AccessGuard is a web application security testing platform designed to discover
 API endpoints and identify Broken Access Control vulnerabilities (IDOR/BOLA,
 horizontal and vertical privilege escalation).
 
-## Current status — Phase 2 (backend connected)
+## Current status — Phase 3 (endpoint discovery)
 
 This build ships a real FastAPI + PostgreSQL backend and a React frontend wired
 to it:
@@ -17,14 +17,21 @@ to it:
 - **Persisted workspace** — projects, authorized targets (configuration only),
   test identities, and per-project roles live in PostgreSQL and survive reloads
   and sign-outs.
+- **Endpoint discovery** — import an OpenAPI 3.0/3.1 or Swagger 2.0
+  specification (JSON or YAML, upload or paste) and get a project-scoped,
+  server-paginated endpoint inventory: validate → preview → confirm →
+  new/updated/unchanged summary, then search, filter, sort, and inspect every
+  operation (parameters, request body, responses, security). Discovery is
+  **parse-only**: no request is ever sent to a described target, no external
+  `$ref` is fetched, and uploaded content is never executed.
 - **Honest UI** — no mock auth, no seeded demo records, distinct loading /
   empty / error / unauthorized states, and a meaningful error when the backend
   is unreachable.
 
-**Not in this build (later phases):** endpoint discovery, crawling, scanning,
-test execution, findings, reports, and any outbound request to a configured
-target. See `ARCHITECTURE.md` for the system design and the planned scanner
-extension points.
+**Not in this build (later phases):** crawling, scanning, test execution,
+findings, reports, and any outbound request to a configured target. See
+`ARCHITECTURE.md` for the system design, the Phase 3 import pipeline, and the
+planned scanner extension points.
 
 ## Technology stack
 
@@ -202,8 +209,8 @@ Tests run on the host (they need no containers) and use their own databases,
 never the Docker volume:
 
 ```bash
-npm test                                             # frontend — 27 tests
-cd backend && uv run pytest                          # backend  — 39 tests
+npm test                                             # frontend — 36 tests
+cd backend && uv run pytest                          # backend  — 106 tests
 npm run test:e2e                                     # e2e      —  3 tests
 npm run lint && npm run typecheck                    # lint + types
 ```
@@ -225,10 +232,10 @@ npm run lint && npm run typecheck                    # lint + types
 ## Tests
 
 ```bash
-# Backend — 39 tests on an isolated accessguard_test database
+# Backend — 106 tests on an isolated accessguard_test database
 cd backend && uv run pytest
 
-# Frontend — 27 unit tests (service layer mocked, no fabricated fixtures)
+# Frontend — 36 unit tests (service layer mocked, no fabricated fixtures)
 npm test
 
 # End-to-end — 3 tests; starts Vite (:4173) + API (:8001) against accessguard_e2e
@@ -261,10 +268,21 @@ Base path `/api/v1`. Errors use a single shape:
 | Targets | `GET/POST /projects/{id}/targets`, `PUT /projects/{id}/target`, `PATCH/DELETE /targets/{id}` |
 | Identities | `GET/POST /projects/{id}/test-identities`, `PATCH/DELETE /test-identities/{id}` |
 | Roles | `GET /roles`, `POST /projects/{id}/roles`, `PATCH/DELETE /roles/{id}` |
+| Endpoints | `GET/POST /projects/{id}/endpoints`, `GET/PATCH/DELETE /endpoints/{id}`, `GET /endpoints/summary` |
+| Specifications | `POST /projects/{id}/specifications/validate`, `POST /projects/{id}/specifications` (upload), `POST /projects/{id}/specifications/text`, `GET /projects/{id}/specifications`, `GET/DELETE /specifications/{id}` |
 
 Sessions are HttpOnly cookies (`accessguard_session`), CSRF uses a double-submit
 token plus Origin checks (`accessguard_csrf`), and every request is
 ownership-checked — records you do not own return `404`, never `403`.
+
+The endpoint inventory is paginated and filtered server-side
+(`q`, `method`, `category`, `tag`, `auth`, `source`, `sort`, `order`, `page`,
+`pageSize`) — the browser never receives the full list. Importing a
+specification is a two-step flow: `validate` returns a persist-free preview
+(title, version, path/operation counts, methods, tags, auth schemes, warnings),
+and only a confirmed import writes the specification and its endpoints in one
+transaction, reporting exact `new / updated / unchanged / skipped` counts.
+Endpoints absent from a newer specification are never deleted.
 
 ## Project layout
 
@@ -278,7 +296,6 @@ ARCHITECTURE.md     System design, data model, auth flow, future scanner design
 
 ## Planned features
 
-- API endpoint discovery
 - IDOR/BOLA detection
 - Horizontal and vertical privilege escalation testing
 - Role and permission analysis

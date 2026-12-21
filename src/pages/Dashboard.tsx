@@ -55,7 +55,7 @@ const phaseScope = [
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate()
-  const { projects, endpoints, identities } = useWorkspace()
+  const { projects, endpointCount, identities } = useWorkspace()
 
   return (
     <div className="space-y-8">
@@ -154,7 +154,7 @@ const Dashboard: React.FC = () => {
             </div>
             <div className="spec-row">
               <dt>Endpoints</dt>
-              <dd className="text-sm font-semibold">{endpoints.length}</dd>
+              <dd className="text-sm font-semibold">{endpointCount}</dd>
             </div>
             <div className="spec-row">
               <dt>Test identities</dt>

@@ -6,7 +6,6 @@
 // back to sample data when a request fails.
 
 import type {
-  Endpoint,
   Project,
   TestConfiguration,
   TestIdentity,
@@ -14,7 +13,6 @@ import type {
 
 export interface WorkspaceSnapshot {
   projects: Project[]
-  endpoints: Endpoint[]
   identities: TestIdentity[]
   testConfiguration: TestConfiguration
 }
@@ -36,7 +34,6 @@ export const EMPTY_TEST_CONFIGURATION: TestConfiguration = {
 /** A fresh, empty workspace: what the application holds before any data exists. */
 export const createEmptyWorkspace = (): WorkspaceSnapshot => ({
   projects: [],
-  endpoints: [],
   identities: [],
   testConfiguration: { ...EMPTY_TEST_CONFIGURATION },
 })

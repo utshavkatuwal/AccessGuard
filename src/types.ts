@@ -7,8 +7,160 @@ export type User = {
   email: string
 }
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH'
+export type HttpMethod =
+  | 'GET'
+  | 'POST'
+  | 'PUT'
+  | 'PATCH'
+  | 'DELETE'
+  | 'OPTIONS'
+  | 'HEAD'
+  | 'TRACE'
+
+// ── Endpoint discovery (Phase 3) ──────────────────────────────────────────
+// Contracts for the server-paginated, project-scoped endpoint inventory.
+// IDs are UUID strings issued by the backend.
+
+export type EndpointCategory =
+  | 'authentication'
+  | 'user_management'
+  | 'resource_management'
+  | 'administrative'
+  | 'file_operations'
+  | 'other'
+
+export type DiscoverySource = 'openapi_import' | 'manual'
+export type AuthFilter = 'required' | 'optional' | 'none'
+export type EndpointSortField =
+  | 'path'
+  | 'method'
+  | 'category'
+  | 'summary'
+  | 'createdAt'
+  | 'updatedAt'
+export type SortOrder = 'asc' | 'desc'
+
+/** Authentication metadata extracted from a specification operation. */
+export interface EndpointSecurity {
+  required: string[]
+  optional: string[]
+  inherited: boolean
+}
+
+export type JsonSchema = Record<string, unknown>
+
+export interface EndpointParameter {
+  name: string
+  in: string
+  required?: boolean
+  description?: string
+  deprecated?: boolean
+  schema?: JsonSchema
+}
+
+export interface EndpointRequestBody {
+  required?: boolean
+  content: Record<string, JsonSchema>
+}
+
+export interface EndpointResponse {
+  description?: string
+  content?: Record<string, JsonSchema>
+}
+
+/** Inventory-list row — deliberately excludes bulky request/response bodies. */
+export interface EndpointSummary {
+  id: string
+  projectId: string
+  specificationId: string | null
+  method: HttpMethod
+  path: string
+  operationId: string | null
+  summary: string
+  category: EndpointCategory
+  tags: string[]
+  security: EndpointSecurity
+  deprecated: boolean
+  discoverySource: DiscoverySource
+  updatedAt: string
+}
+
+/** Full detail record for the endpoint drawer. */
+export interface EndpointDetail extends EndpointSummary {
+  description: string
+  parameters: EndpointParameter[]
+  requestBody: EndpointRequestBody | null
+  responses: Record<string, EndpointResponse>
+  createdAt: string
+}
+
+export interface EndpointInventorySummary {
+  total: number
+  byMethod: Record<string, number>
+  byCategory: Record<string, number>
+}
+
+// ── API specification import (Phase 3) ────────────────────────────────────
+
+export interface SecurityScheme {
+  key: string
+  type: string
+  scheme: string
+  location: string
+  parameterName: string
+}
+
+export interface SkippedOperation {
+  path: string
+  method: string
+  reason: string
+}
+
+/** Validation result + import preview. Never persisted on its own. */
+export interface SpecPreview {
+  valid: boolean
+  title: string
+  documentVersion: string
+  specVersion: string
+  specFormat: string
+  pathsCount: number
+  operationsCount: number
+  methods: string[]
+  tags: string[]
+  securitySchemes: SecurityScheme[]
+  warnings: string[]
+  skipped: SkippedOperation[]
+  errors: string[]
+  duplicateContentHash: boolean
+}
+
+export interface SpecificationRecord {
+  id: string
+  projectId: string
+  originalFilename: string
+  specVersion: string
+  specFormat: string
+  specTitle: string
+  importStatus: string
+  contentHash: string
+  operationCount: number
+  endpointCount: number
+  importedAt: string
+  createdBy: string | null
+}
+
+/** Transactional outcome of a confirmed import. */
+export interface ImportSummary {
+  specification: SpecificationRecord
+  totalOperations: number
+  new: number
+  updated: number
+  unchanged: number
+  skipped: SkippedOperation[]
+  warnings: string[]
+}
+
+export type Page<T> = { items: T[]; total: number }
 
 export interface Project {
   id: string
@@ -18,17 +170,6 @@ export interface Project {
   environment: 'Development' | 'Staging' | 'Sandbox'
   scopeSummary: string
   createdAt: string
-}
-
-export interface Endpoint {
-  id: number
-  projectId: string
-  method: HttpMethod
-  path: string
-  risk: RiskLevel
-  auth: string
-  description: string
-  ownershipRule: string
 }
 
 export interface RoleDefinition {
@@ -66,4 +207,6 @@ export interface TestConfiguration {
 
 export interface WorkspacePreferences {
   compactTables: boolean
+  /** Project selected on the Endpoints page — restored across sessions. */
+  endpointsProjectId?: string | null
 }
