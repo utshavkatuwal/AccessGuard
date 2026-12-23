@@ -26,6 +26,8 @@ class TargetCreate(CamelModel):
     target_scope: TargetScope = "Strict Host"
     allowed_paths: str = ""
     excluded_paths: str = ""
+    # Per-target half of the two-layer local-target exception.
+    local_target_approved: bool = False
 
     _check_base_url = field_validator("base_url")(_check_url)
 
@@ -37,6 +39,7 @@ class TargetUpdate(CamelModel):
     target_scope: TargetScope | None = None
     allowed_paths: str | None = None
     excluded_paths: str | None = None
+    local_target_approved: bool | None = None
 
     _check_base_url = field_validator("base_url")(_check_url)
 
@@ -50,5 +53,6 @@ class TargetOut(CamelModel):
     target_scope: str
     allowed_paths: str
     excluded_paths: str
+    local_target_approved: bool = False
     created_at: datetime
     updated_at: datetime

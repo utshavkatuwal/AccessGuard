@@ -1,13 +1,191 @@
-import React from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Clock, Play, SlidersHorizontal } from 'lucide-react'
+import { Ban, Clock, Eye, Play, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
 import { Badge } from '@/components/data-display/Badge'
+import { Drawer } from '@/components/display/Drawer'
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { useToast } from '@/components/feedback/Toast'
+import {
+  WorkspaceErrorPlate,
+  WorkspaceLoading,
+} from '@/components/feedback/WorkspaceStates'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { useWorkspace } from '@/contexts/WorkspaceContext'
+import * as bacService from '@/services/bacService'
+import type { TestRun, TestRunDetail, TestRunStatus } from '@/types'
+
+type DataStatus = 'loading' | 'ready' | 'error'
+interface DataError {
+  kind: 'network' | 'server'
+  message: string
+}
+
+const REFRESH_MS = 3000
+
+const statusVariant: Record<
+  TestRunStatus,
+  'neutral' | 'emerald' | 'amber' | 'red' | 'slate'
+> = {
+  pending: 'slate',
+  validating: 'amber',
+  running: 'amber',
+  completed: 'emerald',
+  completed_with_errors: 'amber',
+  failed: 'red',
+  cancelled: 'slate',
+}
+
+const statusLabel: Record<TestRunStatus, string> = {
+  pending: 'Pending',
+  validating: 'Validating',
+  running: 'Running',
+  completed: 'Completed',
+  completed_with_errors: 'Completed with errors',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+}
+
+const caseTypeLabel: Record<string, string> = {
+  object_level: 'Object level (BOLA/IDOR)',
+  horizontal: 'Horizontal escalation',
+  vertical: 'Vertical escalation',
+  modification: 'Modification',
+  missing_auth: 'Missing authentication',
+}
+
+const outcomeVariant = (
+  outcome: string
+): 'neutral' | 'emerald' | 'amber' | 'red' | 'slate' => {
+  if (outcome === 'confirmed_violation') return 'red'
+  if (outcome === 'potential_weakness') return 'amber'
+  if (outcome === 'allowed' || outcome === 'denied') return 'emerald'
+  return 'slate'
+}
+
+const formatTimestamp = (value: string | null): string =>
+  value ? new Date(value).toLocaleString() : '—'
 
 const TestRuns: React.FC = () => {
   const navigate = useNavigate()
+  const { showToast } = useToast()
+  const { guard } = useWorkspace()
+
+  const [status, setStatus] = useState<DataStatus>('loading')
+  const [error, setError] = useState<DataError | null>(null)
+  const [runs, setRuns] = useState<TestRun[]>([])
+  const [selected, setSelected] = useState<TestRunDetail | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<TestRun | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
+  const loadId = useRef(0)
+
+  const activeRuns = useMemo(
+    () => runs.filter((run) => bacService.isActiveRun(run.status)),
+    [runs]
+  )
+
+  useEffect(() => {
+    const currentId = ++loadId.current
+    guard(() => bacService.listRuns())
+      .then((page) => {
+        if (currentId !== loadId.current) return
+        setRuns(page.items)
+        setError(null)
+        setStatus('ready')
+      })
+      .catch((err: unknown) => {
+        if (currentId !== loadId.current) return
+        setError({
+          kind: 'server',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Could not load test runs from the server.',
+        })
+        setStatus('error')
+      })
+  }, [guard, reloadToken])
+
+  // Poll while anything is queued or executing so progress is live; stop
+  // when the queue drains (no background work on an idle page).
+  useEffect(() => {
+    if (activeRuns.length === 0) return
+    const timer = window.setInterval(() => {
+      setReloadToken((token) => token + 1)
+    }, REFRESH_MS)
+    return () => window.clearInterval(timer)
+  }, [activeRuns.length])
+
+  // Keep an open detail drawer in sync with polling refreshes.
+  useEffect(() => {
+    if (!selected) return
+    const summary = runs.find((run) => run.id === selected.id)
+    if (!summary || summary.casesCompleted === selected.casesCompleted) return
+    let cancelled = false
+    void guard(() => bacService.getRun(selected.id))
+      .then((detail) => {
+        if (!cancelled) setSelected(detail)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [runs, selected, guard])
+
+  const openDetail = async (run: TestRun) => {
+    try {
+      const detail = await guard(() => bacService.getRun(run.id))
+      setSelected(detail)
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not load the run detail.',
+        'error'
+      )
+    }
+  }
+
+  const confirmCancel = async () => {
+    if (!cancelTarget) return
+    try {
+      await guard(() => bacService.cancelRun(cancelTarget.id))
+      showToast('Cancellation requested — the run stops at the next checkpoint.')
+      setCancelTarget(null)
+      setReloadToken((token) => token + 1)
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not cancel the run.',
+        'error'
+      )
+    }
+  }
+
+  if (status === 'loading') {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Test Runs"
+          description="Execution queue, timestamps, target scopes, and run history for authorization assessments."
+        />
+        <WorkspaceLoading label="Loading test runs…" />
+      </div>
+    )
+  }
+
+  if (status === 'error' && error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Test Runs"
+          description="Execution queue, timestamps, target scopes, and run history for authorization assessments."
+        />
+        <WorkspaceErrorPlate
+          error={error}
+          onRetry={() => setReloadToken((token) => token + 1)}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -15,20 +193,35 @@ const TestRuns: React.FC = () => {
         title="Test Runs"
         description="Execution queue, timestamps, target scopes, and run history for authorization assessments."
         badge={
-          <Badge variant="slate" dot>
-            Scanner not connected
-          </Badge>
+          activeRuns.length > 0 ? (
+            <Badge variant="amber" dot>
+              {activeRuns.length} active
+            </Badge>
+          ) : (
+            <Badge variant="slate" dot>
+              Queue empty
+            </Badge>
+          )
         }
         actions={
-          <Button
-            variant="secondary"
-            size="md"
-            disabled
-            title="Scanner execution workers connect in Phase 2"
-          >
-            <Play className="h-4 w-4" aria-hidden="true" />
-            Start Test Run
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setReloadToken((token) => token + 1)}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => navigate('/test-configuration')}
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Start Test Run
+            </Button>
+          </div>
         }
       />
 
@@ -38,13 +231,16 @@ const TestRuns: React.FC = () => {
             <thead className="bg-muted/60">
               <tr className="border-b border-border-muted text-left text-xs font-medium text-muted-foreground">
                 <th scope="col" className="px-4 py-3">
-                  Run ID
+                  Run
                 </th>
                 <th scope="col" className="px-4 py-3">
-                  Test Scope
+                  Target
                 </th>
                 <th scope="col" className="px-4 py-3">
                   Execution Status
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Results
                 </th>
                 <th scope="col" className="px-4 py-3">
                   Started
@@ -53,40 +249,281 @@ const TestRuns: React.FC = () => {
                   Completed
                 </th>
                 <th scope="col" className="px-4 py-3 text-right">
-                  Results
+                  Actions
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td colSpan={6} className="px-6 py-14 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-border-muted bg-muted text-muted-foreground">
-                    <Clock className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h2 className="mt-4 text-base font-semibold text-foreground">
-                    No test runs available.
-                  </h2>
-                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-                    Security test execution connects with the Phase 2 scanner worker.
-                    Once connected, each run&apos;s scope, timestamps, execution status,
-                    and linked findings will appear in this log.
-                  </p>
-                  <div className="mt-5 flex justify-center">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => navigate('/test-configuration')}
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                      Review Test Configuration
-                    </Button>
-                  </div>
-                </td>
-              </tr>
+              {runs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-14 text-center">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-border-muted bg-muted text-muted-foreground">
+                      <Clock className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2 className="mt-4 text-base font-semibold text-foreground">
+                      No test runs yet.
+                    </h2>
+                    <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+                      Runs execute against an authorized target only after the
+                      target, test identities with credentials, and endpoint
+                      selection are configured. Each run enforces scope on
+                      every outbound request.
+                    </p>
+                    <div className="mt-5 flex justify-center">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate('/test-configuration')}
+                      >
+                        <SlidersHorizontal
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        Review Test Configuration
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                runs.map((run) => (
+                  <tr
+                    key={run.id}
+                    className="border-b border-border-muted last:border-0"
+                  >
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-foreground">{run.name}</p>
+                      <p className="font-mono text-[11px] text-muted-foreground">
+                        {run.id.slice(0, 8)}
+                        {run.configSnapshot.modificationTesting
+                          ? ' · modification testing'
+                          : ''}
+                      </p>
+                    </td>
+                    <td className="max-w-[14rem] truncate px-4 py-3 font-mono text-xs text-muted-foreground">
+                      {run.configSnapshot.targetBaseUrl ?? '—'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={statusVariant[run.status]} dot>
+                        {statusLabel[run.status]}
+                      </Badge>
+                      {run.error && (
+                        <p className="mt-1 max-w-[16rem] truncate text-[11px] text-red-600 dark:text-red-400">
+                          {run.error}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="text-xs text-foreground">
+                        {run.casesCompleted} / {run.casesTotal} cases
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {run.counts.confirmed ? (
+                          <Badge variant="red">
+                            {run.counts.confirmed} confirmed
+                          </Badge>
+                        ) : null}
+                        {run.counts.denied ? (
+                          <Badge variant="emerald">
+                            {run.counts.denied} denied
+                          </Badge>
+                        ) : null}
+                        {run.counts.inconclusive ? (
+                          <Badge variant="slate">
+                            {run.counts.inconclusive} inconclusive
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {formatTimestamp(run.startedAt)}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {formatTimestamp(run.finishedAt)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void openDetail(run)}
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          Details
+                        </Button>
+                        {bacService.isActiveRun(run.status) && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setCancelTarget(run)}
+                          >
+                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                            Cancel
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </Card>
+
+      {/* Run detail: cases and their classifications */}
+      <Drawer
+        open={selected !== null}
+        title={selected?.name ?? 'Test run'}
+        subtitle={selected ? selected.id.slice(0, 8) : undefined}
+        onClose={() => setSelected(null)}
+      >
+        {selected && (
+          <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={statusVariant[selected.status]} dot>
+                {statusLabel[selected.status]}
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                {selected.casesCompleted} / {selected.casesTotal} cases
+                completed
+              </span>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+              <div>
+                <dt className="text-muted-foreground">Target</dt>
+                <dd className="font-mono text-foreground">
+                  {selected.configSnapshot.targetBaseUrl ?? '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Policy mode</dt>
+                <dd className="text-foreground">{selected.policyMode}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Started</dt>
+                <dd className="text-foreground">
+                  {formatTimestamp(selected.startedAt)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Finished</dt>
+                <dd className="text-foreground">
+                  {formatTimestamp(selected.finishedAt)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-wrap gap-1.5">
+              {selected.counts.confirmed ? (
+                <Badge variant="red">{selected.counts.confirmed} confirmed</Badge>
+              ) : null}
+              {selected.counts.potential ? (
+                <Badge variant="amber">{selected.counts.potential} potential</Badge>
+              ) : null}
+              {selected.counts.allowed ? (
+                <Badge variant="emerald">{selected.counts.allowed} allowed</Badge>
+              ) : null}
+              {selected.counts.denied ? (
+                <Badge variant="emerald">{selected.counts.denied} denied</Badge>
+              ) : null}
+              {selected.counts.inconclusive ? (
+                <Badge variant="slate">
+                  {selected.counts.inconclusive} inconclusive
+                </Badge>
+              ) : null}
+              {selected.counts.errors ? (
+                <Badge variant="amber">{selected.counts.errors} errors</Badge>
+              ) : null}
+            </div>
+
+            <div className="overflow-x-auto rounded-md border border-border-muted">
+              <table className="w-full border-collapse text-xs">
+                <thead className="bg-muted/60">
+                  <tr className="border-b border-border-muted text-left text-muted-foreground">
+                    <th scope="col" className="px-3 py-2">
+                      Case
+                    </th>
+                    <th scope="col" className="px-3 py-2">
+                      Type
+                    </th>
+                    <th scope="col" className="px-3 py-2">
+                      Expected
+                    </th>
+                    <th scope="col" className="px-3 py-2">
+                      Outcome
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selected.cases.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="px-3 py-6 text-center text-muted-foreground"
+                      >
+                        No cases generated yet — the run has not started
+                        executing.
+                      </td>
+                    </tr>
+                  ) : (
+                    selected.cases.map((testCase) => (
+                      <tr
+                        key={testCase.id}
+                        className="border-b border-border-muted last:border-0"
+                      >
+                        <td className="px-3 py-2">
+                          <span className="font-mono font-medium text-foreground">
+                            {testCase.method}
+                          </span>{' '}
+                          <span className="font-mono text-foreground">
+                            {testCase.path}
+                          </span>
+                          {testCase.control && (
+                            <span className="ml-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                              control
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {caseTypeLabel[testCase.caseType] ?? testCase.caseType}
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {testCase.expected}
+                        </td>
+                        <td className="px-3 py-2">
+                          {testCase.outcome ? (
+                            <Badge variant={outcomeVariant(testCase.outcome)}>
+                              {String(testCase.outcome).replace(/_/g, ' ')}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </Drawer>
+
+      <ConfirmDialog
+        open={cancelTarget !== null}
+        title="Cancel this test run?"
+        description={
+          cancelTarget
+            ? `“${cancelTarget.name}” stops at the next checkpoint. Completed cases and their evidence stay available in the run history.`
+            : ''
+        }
+        confirmLabel="Cancel run"
+        cancelLabel="Keep running"
+        variant="danger"
+        onConfirm={() => void confirmCancel()}
+        onCancel={() => setCancelTarget(null)}
+      />
     </div>
   )
 }

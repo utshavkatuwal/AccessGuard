@@ -70,8 +70,24 @@ vi.mock('@/services/specificationsService', () => ({
   list: vi.fn(),
   remove: vi.fn(),
 }))
+vi.mock('@/services/bacService', () => ({
+  isActiveRun: vi.fn((status: string) =>
+    ['pending', 'validating', 'running'].includes(status)
+  ),
+  listRuns: vi.fn(),
+  getRun: vi.fn(),
+  cancelRun: vi.fn(),
+  createRun: vi.fn(),
+  listFindings: vi.fn(),
+  getFinding: vi.fn(),
+  updateFindingStatus: vi.fn(),
+  getCredential: vi.fn(),
+  setCredential: vi.fn(),
+  removeCredential: vi.fn(),
+}))
 
 import * as authService from '@/services/authService'
+import * as bacService from '@/services/bacService'
 import * as endpointsService from '@/services/endpointsService'
 import * as identitiesService from '@/services/identitiesService'
 import * as projectsService from '@/services/projectsService'
@@ -80,6 +96,7 @@ import * as specificationsService from '@/services/specificationsService'
 import * as targetsService from '@/services/targetsService'
 
 const mockAuth = vi.mocked(authService)
+const mockBac = vi.mocked(bacService)
 const mockEndpoints = vi.mocked(endpointsService)
 const mockProjects = vi.mocked(projectsService)
 const mockRoles = vi.mocked(rolesService)
@@ -153,6 +170,15 @@ function signInAs(user: User | null = TEST_USER) {
   mockProjects.list.mockResolvedValue([])
   mockRoles.list.mockResolvedValue([])
   mockIdentities.list.mockResolvedValue([])
+  mockBac.listRuns.mockResolvedValue({ items: [], total: 0 })
+  mockBac.listFindings.mockResolvedValue({ items: [], total: 0 })
+  mockBac.getCredential.mockResolvedValue({
+    identityId: '',
+    authType: 'bearer',
+    configured: false,
+    displayHint: '',
+    updatedAt: null,
+  })
   mockEndpoints.summary.mockResolvedValue({
     total: 0,
     byMethod: {},
@@ -564,7 +590,7 @@ describe('workspace views and local state', () => {
 
   it('renders empty states for test runs, findings, and reports', async () => {
     renderPage(<TestRuns />)
-    expect(await screen.findByText(/no test runs available\./i)).toBeInTheDocument()
+    expect(await screen.findByText(/no test runs yet/i)).toBeInTheDocument()
 
     renderPage(<Findings />)
     expect(await screen.findByText(/no findings recorded\./i)).toBeInTheDocument()

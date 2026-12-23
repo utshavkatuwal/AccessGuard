@@ -26,6 +26,7 @@ export const EMPTY_TEST_CONFIGURATION: TestConfiguration = {
   excludedPaths: '',
   selectedIdentityIds: [],
   selectedRoleIds: [],
+  selectedEndpointIds: [],
   policyMode: 'Owner & Role Matrix',
   requireExplicitConfirmation: false,
   updatedAt: '',

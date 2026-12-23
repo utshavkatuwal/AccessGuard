@@ -61,6 +61,13 @@ def _ensure_test_database() -> str:
 TEST_DATABASE_URL = "postgresql+psycopg://" + _ensure_test_database()
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["ENVIRONMENT"] = "test"
+# Phase 4: target-app credential encryption must be available in tests.
+# Test-only key — never a production value; production refuses to store
+# credentials when CREDENTIALS_ENCRYPTION_KEY is unset.
+os.environ.setdefault(
+    "CREDENTIALS_ENCRYPTION_KEY",
+    "test-only-fernet-key-accessguard-not-for-production",
+)
 
 # Apply migrations to the test database (fresh schema each CI run is fine;
 # alembic is idempotent).

@@ -10,6 +10,12 @@ export type TargetInput = {
   targetScope: 'Strict Host' | 'Path Prefix' | 'Explicit Allowlist'
   allowedPaths?: string
   excludedPaths?: string
+  /**
+   * Per-target half of the two-layer local-target exception. Only meaningful
+   * for loopback/private hosts, and only when the operator also allowlists
+   * the exact host:port. Omitting the key never revokes an approval.
+   */
+  localTargetApproved?: boolean
 }
 
 export type AuthorizedTarget = TargetInput & {

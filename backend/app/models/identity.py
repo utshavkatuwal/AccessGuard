@@ -48,3 +48,9 @@ class TestIdentity(Base):
     role: Mapped["TargetRole | None"] = relationship(  # noqa: F821
         back_populates=None, foreign_keys=[role_id]
     )
+    # Encrypted target-app credential (Phase 4) — value never leaves the
+    # encryption boundary except inside the execution worker.
+    credential: Mapped["TestIdentityCredential | None"] = relationship(  # noqa: F821
+        back_populates="identity", cascade="all, delete-orphan",
+        passive_deletes=True, uselist=False,
+    )

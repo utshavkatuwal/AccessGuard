@@ -1,0 +1,344 @@
+// scripts/browser-acceptance.mjs — Phase 4 browser acceptance.
+//
+// Drives the RUNNING Docker stack at http://localhost:3000 through the full
+// Broken Access Control flow with real UI interactions:
+//
+//   register → project → spec import → identities → encrypted credentials →
+//   target scope (two-layer local approval) → run assessment → worker
+//   executes → Test Runs shows completion → Findings shows real violations →
+//   audited triage.
+//
+// Run:  node scripts/browser-acceptance.mjs
+// Requires the compose stack up (db, backend, worker, vulnapi, frontend).
+
+import { chromium } from '@playwright/test'
+
+const BASE = 'http://localhost:3000'
+const SPEC_SOURCE = 'http://127.0.0.1:9000/openapi.json'
+const stamp = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
+const account = {
+  username: `accept_${stamp}`,
+  email: `accept_${stamp}@accessguard-accept.dev`,
+  password: 'Accept!passw0rd-2026',
+}
+const projectName = `Phase 4 Acceptance ${stamp}`
+
+let passed = 0
+let failed = 0
+function check(condition, message) {
+  if (condition) {
+    passed += 1
+    console.log(`[PASS] ${message}`)
+  } else {
+    failed += 1
+    console.log(`[FAIL] ${message}`)
+  }
+}
+
+function collectConsoleErrors(page) {
+  const errors = []
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return
+    const text = msg.text()
+    // 401s are expected: /auth/me probes the session while signed out.
+    if (/status of 401 \(Unauthorized\)/.test(text)) return
+    errors.push(text)
+  })
+  page.on('pageerror', (err) => errors.push(err.message))
+  return errors
+}
+
+async function acceptCookieConsent(page) {
+  const consent = page.getByRole('dialog', { name: /accept cookies/i })
+  try {
+    await consent.waitFor({ state: 'visible', timeout: 2000 })
+  } catch {
+    return // not shown (already accepted earlier)
+  }
+  try {
+    await page.getByRole('button', { name: /accept all cookies/i }).click({
+      timeout: 10_000,
+    })
+  } catch (error) {
+    console.log('consent diagnostics:', {
+      dialogs: await page.locator('[role=dialog]').count(),
+      dialogText: await consent.innerText().catch(() => 'unreadable'),
+      buttons: await consent.getByRole('button').allInnerTexts().catch(() => []),
+      url: page.url(),
+      storage: await page.evaluate(() =>
+        window.localStorage.getItem('accessguard_cookie_consent')
+      ),
+    })
+    throw error
+  }
+  await consent.waitFor({ state: 'hidden' })
+}
+
+/** Navigate and dismiss the cookie dialog if it pops up on this page. */
+async function nav(page, path) {
+  await page.goto(`${BASE}${path}`)
+  await acceptCookieConsent(page)
+}
+
+async function main() {
+  const spec = await (await fetch(SPEC_SOURCE)).text()
+
+  const browser = await chromium.launch()
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const consoleErrors = collectConsoleErrors(page)
+  // Rolling API log — dumped if a step fails so transient server errors
+  // are visible instead of vanishing with the toast that reported them.
+  const apiLog = []
+  page.on('response', async (res) => {
+    const url = res.url()
+    if (!url.includes('/api/v1')) return
+    let line = `${res.request().method()} ${url.replace(/^.*\/api\/v1/, '')} → ${res.status()}`
+    if (res.status() >= 400) {
+      try {
+        line += ` :: ${(await res.text()).slice(0, 400)}`
+      } catch {
+        // body unavailable
+      }
+    }
+    apiLog.push(line)
+    if (apiLog.length > 40) apiLog.shift()
+  })
+  // Toasts disappear after a few seconds; record every one that appears.
+  await page.addInitScript(() => {
+    window.__toasts = []
+    const record = () => {
+      document.querySelectorAll('[role="status"]').forEach((el) => {
+        const text = el.textContent?.trim()
+        if (text && !window.__toasts.includes(text)) window.__toasts.push(text)
+      })
+    }
+    new MutationObserver(record).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+  })
+
+  // ── 1. Register + sign in ──────────────────────────────────────────────
+  await nav(page, '/register')
+  await page.getByLabel(/^username$/i).fill(account.username)
+  await page.getByLabel(/^email$/i).fill(account.email)
+  await page.getByLabel(/^password$/i).fill(account.password)
+  await page.getByRole('textbox', { name: 'Confirm password' }).fill(account.password)
+  await page.getByRole('checkbox', { name: /workspace terms/i }).check()
+  await page.getByRole('button', { name: /create account/i }).click()
+  await page.waitForURL(/\/login$/)
+  check(true, 'registered a new account through the UI')
+
+  await nav(page, '/login')
+  await page.getByLabel(/username or email/i).fill(account.username)
+  await page.getByLabel(/^password$/i).fill(account.password)
+  const terms = page.getByRole('checkbox', { name: /i agree to the/i })
+  if (await terms.isVisible().catch(() => false)) await terms.check()
+  await page.getByRole('button', { name: /^sign in$/i }).click()
+  await page.waitForURL(/\/dashboard$/)
+  await acceptCookieConsent(page)
+  check(true, 'signed in and landed on the dashboard')
+
+  // ── 2. Create the project ──────────────────────────────────────────────
+  await nav(page, '/projects')
+  await page.getByLabel(/project name/i).last().fill(projectName)
+  await page.getByRole('button', { name: /^create project$/i }).click()
+  await page.getByText(projectName).first().waitFor()
+  check(true, `created project "${projectName}"`)
+
+  // ── 3. Import the fixture specification ────────────────────────────────
+  await nav(page, '/endpoints')
+  await page.getByRole('button', { name: /import specification/i }).click()
+  const fileInput = page.getByLabel('Specification file')
+  await fileInput.setInputFiles({
+    name: 'vulnapi-openapi.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(spec),
+  })
+  // Selecting the file validates automatically and opens the confirm phase.
+  await page.getByRole('button', { name: /^import \d+ operations$/i }).click()
+  await page.getByRole('button', { name: /^done$/i }).click()
+  const usersPath = page.getByText('/api/users/{user_id}').first()
+  try {
+    await usersPath.waitFor({ timeout: 10_000 })
+  } catch {
+    // The import triggers a list reload; if that raced with the dialog
+    // closing, a plain reload picks up the committed endpoints.
+    await page.reload()
+    await usersPath.waitFor({ timeout: 30_000 })
+  }
+  check(true, 'imported the fixture OpenAPI document via the UI')
+
+  // ── 4. Create the three test identities ────────────────────────────────
+  await nav(page, '/users-roles')
+  await page.getByLabel(/^project$/i).selectOption({ label: projectName })
+  const identities = [
+    { name: 'alice', role: 'Standard Member' },
+    { name: 'bob', role: 'Standard Member' },
+    { name: 'admin', role: 'Administrator' },
+  ]
+  for (const identity of identities) {
+    await page.getByLabel(/identity name/i).fill(identity.name)
+    await page.getByLabel(/email identifier/i).fill(`${identity.name}_${stamp}@accept.dev`)
+    await page.getByLabel(/assigned role/i).selectOption({ label: identity.role })
+    await page.getByLabel(/subject identifier/i).fill(identity.name)
+    await page.getByRole('button', { name: /add test identity/i }).click()
+    await page.getByText(identity.name, { exact: true }).first().waitFor()
+  }
+  check(true, 'created alice, bob, and admin test identities')
+
+  // ── 5. Configure target, credentials, endpoints ────────────────────────
+  await nav(page, '/test-configuration')
+  await page.getByLabel(/workspace project/i).selectOption({ label: projectName })
+  await page.getByLabel(/authorized target url/i).fill('http://vulnapi:9000')
+  await page.getByLabel(/allowed paths/i).fill('/api')
+
+  // Two-layer local-target approval (fixture resolves to a private address).
+  const localApproval = page.getByRole('checkbox', {
+    name: /i approve testing it locally/i,
+  })
+  await localApproval.waitFor({ timeout: 5000 })
+  await localApproval.check()
+  check(true, 'local-target approval checkbox offered and checked')
+
+  // Encrypted credentials — write-only drawer, value never returned.
+  for (const identity of identities) {
+    const row = page
+      .locator('div.flex.items-center.justify-between.gap-2', {
+        hasText: identity.name,
+      })
+      .first()
+    await row.getByRole('button', { name: /^(set|edit)$/i }).click()
+    await page.getByLabel('Bearer token').fill(`tok-${identity.name}`)
+    await page.getByRole('button', { name: /encrypt & store/i }).click()
+    await page
+      .getByText(/credential encrypted and stored/i)
+      .first()
+      .waitFor({ timeout: 10_000 })
+    // Drawer closes itself; the row now shows the credentialed badge.
+    await row.getByText(/credentialed/i).waitFor({ timeout: 5_000 })
+  }
+  check(true, 'stored encrypted credentials for all three identities')
+
+  // Reopen a drawer: the stored value must NOT come back from the server.
+  const aliceRow = page
+    .locator('div.flex.items-center.justify-between.gap-2', { hasText: 'alice' })
+    .first()
+  await aliceRow.getByRole('button', { name: /^edit$/i }).click()
+  const tokenField = page.getByLabel('Bearer token')
+  check((await tokenField.inputValue()) === '',
+    'credential value is never returned by the API (empty on reopen)')
+  await page.getByRole('button', { name: /^cancel$/i }).click()
+
+  // Roles.
+  await page.getByRole('checkbox', { name: /standard member/i }).check()
+  await page.getByRole('checkbox', { name: /administrator/i }).check()
+
+  // Test identity selection (rows carry both the checkbox and the
+  // credential button — scope to the row so "admin" never matches the
+  // "Administrator" role label).
+  for (const identity of identities) {
+    const identityRow = page
+      .locator('div.flex.items-center.justify-between.gap-2', {
+        hasText: identity.name,
+      })
+      .first()
+    await identityRow.getByRole('checkbox').check()
+  }
+  check(true, 'selected all three identities for the run')
+
+  // Endpoint selection: vulnerable + enforced + a DELETE (never probed).
+  // The label spans sit adjacent without whitespace, so allow no space
+  // between the method and the path.
+  const endpointPatterns = [
+    /GET\s*\/api\/users\/\{user_id\}/,
+    /PUT\s*\/api\/users\/\{user_id\}/,
+    /GET\s*\/api\/orders\/\{order_id\}/,
+    /GET\s*\/api\/admin\/stats/,
+    /POST\s*\/api\/echo/,
+    /DELETE\s*\/api\/orders\/\{order_id\}/,
+  ]
+  for (const pattern of endpointPatterns) {
+    await page.getByLabel(pattern).check()
+  }
+  check(true, 'selected endpoints (vulnerable, enforced, and DELETE)')
+
+  await page.getByRole('checkbox', {
+    name: /enable reversible modification testing/i,
+  }).check()
+  await page.getByRole('checkbox', {
+    name: /i confirm i own or have explicit authorization/i,
+  }).check()
+
+  // ── 6. Run the assessment ──────────────────────────────────────────────
+  await page.getByRole('button', { name: /run assessment/i }).click()
+  try {
+    await page.waitForURL(/\/test-runs$/, { timeout: 30_000 })
+  } catch (error) {
+    console.log('run did not navigate — toasts:', await page.evaluate(() => window.__toasts))
+    console.log('recent API calls:', apiLog.slice(-15))
+    console.log('console errors:', consoleErrors.slice(-5))
+    throw error
+  }
+  check(true, 'run enqueued from Test Configuration → Test Runs')
+
+  // ── 7. Watch the run reach a terminal state ────────────────────────────
+  const completedBadge = page
+    .locator('span', { hasText: /^(completed|completed with errors)$/ })
+    .first()
+  await completedBadge.waitFor({ timeout: 180_000 })
+  const statusText = (await completedBadge.textContent()) ?? ''
+  check(/^completed/i.test(statusText.trim()),
+    `run finished with status "${statusText.trim()}"`)
+  check(
+    await page.getByText(/\d+ \/ \d+ cases/).first().isVisible(),
+    'run progress counters rendered'
+  )
+
+  // ── 8. Findings: real violations, correct severities ───────────────────
+  await nav(page, '/findings')
+  await page.getByText('IDOR / BOLA', { exact: true }).first().waitFor({
+    timeout: 30_000,
+  })
+  check(true, 'BOLA/IDOR finding present on the Findings page')
+  check(
+    await page.getByText('Unauthorized modification', { exact: true }).first().isVisible(),
+    'modification finding present (critical write)'
+  )
+  check(
+    await page.getByText('critical', { exact: true }).first().isVisible(),
+    'severity badge rendered for confirmed write violation'
+  )
+  // Enforced endpoints must never appear as findings.
+  const ordersFindings = await page.getByText('/api/orders/{order_id}').count()
+  check(ordersFindings === 0,
+    `enforced /api/orders/{order_id} not flagged (${ordersFindings} rows)`)
+
+  // ── 9. Audited triage from the drawer ──────────────────────────────────
+  await page.getByRole('button', { name: /^review$/i }).first().click()
+  await page.getByText('Evidence', { exact: true }).waitFor({ timeout: 10_000 })
+  check(true, 'finding drawer opens with evidence block')
+  await page.getByLabel(/^status$/i).last().selectOption('accepted_risk')
+  await page.getByLabel(/triage note/i).fill('Reviewed during Phase 4 acceptance — fixture behavior.')
+  await page.getByRole('button', { name: /save triage decision/i }).click()
+  await page
+    .getByText(/finding status updated/i)
+    .first()
+    .waitFor({ timeout: 10_000 })
+  check(true, 'triage saved with audit confirmation')
+
+  // ── 10. Clean console ──────────────────────────────────────────────────
+  check(consoleErrors.length === 0,
+    `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
+
+  await browser.close()
+
+  console.log(`\nBrowser acceptance: ${passed} passed, ${failed} failed`)
+  process.exit(failed === 0 ? 0 : 1)
+}
+
+main().catch((error) => {
+  console.error('Browser acceptance crashed:', error)
+  process.exit(1)
+})

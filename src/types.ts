@@ -200,9 +200,118 @@ export interface TestConfiguration {
   excludedPaths: string
   selectedIdentityIds: string[]
   selectedRoleIds: string[]
+  selectedEndpointIds: string[]
   policyMode: 'Owner & Role Matrix' | 'IDOR / BOLA Focus' | 'Vertical Escalation'
   requireExplicitConfirmation: boolean
   updatedAt: string
+}
+
+// ── Phase 4: Broken Access Control testing engine ────────────────────────
+
+export type TestRunStatus =
+  | 'pending'
+  | 'validating'
+  | 'running'
+  | 'completed'
+  | 'completed_with_errors'
+  | 'failed'
+  | 'cancelled'
+
+export interface TestRunCounts {
+  allowed?: number
+  denied?: number
+  confirmed?: number
+  potential?: number
+  inconclusive?: number
+  errors?: number
+  total?: number
+}
+
+export interface TestRun {
+  id: string
+  projectId: string
+  name: string
+  status: TestRunStatus
+  policyMode: string
+  configSnapshot: Record<string, unknown> & {
+    targetBaseUrl?: string
+    modificationTesting?: boolean
+  }
+  casesTotal: number
+  casesCompleted: number
+  counts: TestRunCounts
+  cancelRequested: boolean
+  error: string
+  startedAt: string | null
+  finishedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TestCaseRecord {
+  id: string
+  method: string
+  path: string
+  caseType: string
+  expected: string
+  control: boolean
+  status: string
+  outcome: string
+  detail: Record<string, unknown>
+}
+
+export interface TestRunDetail extends TestRun {
+  cases: TestCaseRecord[]
+}
+
+export type FindingStatus =
+  | 'open'
+  | 'confirmed'
+  | 'accepted_risk'
+  | 'resolved'
+  | 'false_positive'
+
+export interface Finding {
+  id: string
+  projectId: string
+  runId: string | null
+  caseId: string | null
+  method: string
+  path: string
+  findingType: string
+  title: string
+  description: string
+  resourceClass: string
+  resourceIdentifier: string
+  expectedBehavior: string
+  observedBehavior: string
+  evidence: Record<string, unknown>
+  confidence: string
+  severity: string | null
+  status: FindingStatus
+  remediation: string
+  firstDetectedAt: string
+  lastObservedAt: string
+}
+
+export type CredentialAuthType = 'bearer' | 'cookie' | 'basic' | 'custom_header'
+
+/** Write-only credential state: the value is never returned by the API. */
+export interface CredentialStatus {
+  identityId: string
+  authType: string
+  configured: boolean
+  displayHint: string
+  updatedAt: string | null
+}
+
+export interface CredentialInput {
+  authType: CredentialAuthType
+  token?: string
+  name?: string
+  value?: string
+  username?: string
+  password?: string
 }
 
 export interface WorkspacePreferences {

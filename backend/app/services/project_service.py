@@ -167,7 +167,9 @@ def upsert_project_target(db: Session, owner_id: uuid.UUID,
     existing = project_repo.list_targets(db, project_id)
     if existing:
         first = existing[0]
-        for field, value in data.model_dump().items():
+        # exclude_unset: a payload that omits local_target_approved must
+        # not silently revoke an explicit local-target approval.
+        for field, value in data.model_dump(exclude_unset=True).items():
             setattr(first, field, value)
         db.flush()
         audit_repo.record(

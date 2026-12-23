@@ -46,6 +46,10 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
+      # Phase 4: target-app test credentials are Fernet-encrypted at rest.
+      # Required — without it the API refuses to store credentials (503).
+      CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:?CREDENTIALS_ENCRYPTION_KEY is missing — copy .env.example and generate a Fernet key}
+      LOCAL_TARGET_ALLOWLIST: ${LOCAL_TARGET_ALLOWLIST:-vulnapi:9000}
     depends_on:
       db:
         condition: service_healthy
@@ -59,6 +63,63 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    networks: [internal]
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # Broken Access Control engine: claims pending runs and executes them
+    # out-of-process. The API never runs long tests in an HTTP handler.
+    command: ["python", "-m", "app.bac.worker"]
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-accessguard}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-accessguard}
+      # Fernet key for target-app test credentials (required: there is no
+      # plaintext fallback — credential storage is refused without it).
+      CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:?CREDENTIALS_ENCRYPTION_KEY is missing — copy .env.example and generate a Fernet key}
+      # Operator half of the two-layer local-target exception: exact
+      # host:port entries, comma-separated. The per-target approval flag
+      # is still required before any loopback/private address is dialled.
+      LOCAL_TARGET_ALLOWLIST: ${LOCAL_TARGET_ALLOWLIST:-vulnapi:9000}
+      BAC_MAX_CONCURRENCY: ${BAC_MAX_CONCURRENCY:-4}
+      BAC_WORKER_POLL_SECONDS: ${BAC_WORKER_POLL_SECONDS:-2}
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        # Migrations run on backend startup; the worker needs the schema.
+        condition: service_healthy
+    healthcheck:
+      # The image's HEALTHCHECK probes the FastAPI port, which this process
+      # never listens on — replace it with a liveness probe on PID 1.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [internal]
+    # Deliberately no `ports:` — the worker makes outbound requests only.
+
+  vulnapi:
+    build:
+      context: .
+      dockerfile: vulnapi/Dockerfile
+    # Deliberately vulnerable fixture for local verification ONLY. It holds
+    # synthetic accounts and real authorization defects on purpose so the
+    # engine can be proven against both broken and enforced endpoints.
+    restart: unless-stopped
+    ports:
+      # Loopback only: lets the spec be imported from this machine; inside
+      # the compose network the worker reaches it as http://vulnapi:9000.
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/api/public/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks: [internal]
 
   frontend:

@@ -36,6 +36,27 @@ class Settings(BaseSettings):
     register_rate_limit: int = 3
     rate_window_seconds: int = 60
 
+    # ── Phase 4 — credential encryption ──────────────────────────────
+    # Fernet key for target-app credential payloads (URL-safe base64 of
+    # 32 bytes). When unset, credential configuration is refused with 503
+    # — there is deliberately no plaintext fallback.
+    credentials_encryption_key: str = ""
+
+    # ── Phase 4 — local-target exception (operator half) ─────────────
+    # Exact "host:port" entries, comma separated, that may resolve to a
+    # private/loopback address when the target itself is flagged
+    # local_target_approved. Empty = no local targets, ever.
+    local_target_allowlist: str = ""
+
+    # ── Phase 4 — execution limits (bounded, conservative) ───────────
+    bac_max_concurrency: int = 4
+    bac_connect_timeout_seconds: float = 5.0
+    bac_read_timeout_seconds: float = 10.0
+    bac_max_response_bytes: int = 1_048_576  # 1 MiB excerpt cap
+    bac_max_executions_per_run: int = 500
+    bac_max_redirects: int = 0  # redirects are recorded, never followed
+    bac_worker_poll_seconds: float = 2.0
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
@@ -43,6 +64,14 @@ class Settings(BaseSettings):
     @property
     def origin_list(self) -> list[str]:
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
+    @property
+    def local_target_allowlist_entries(self) -> set[str]:
+        return {
+            e.strip().lower()
+            for e in self.local_target_allowlist.split(",")
+            if e.strip()
+        }
 
 
 @lru_cache

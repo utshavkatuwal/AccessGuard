@@ -4,12 +4,17 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     auth,
+    credentials,
+    findings,
     inventory,
+    ownership,
+    policies,
     projects,
     roles,
     specifications,
     targets,
     test_identities,
+    test_runs,
 )
 
 api_router = APIRouter()
@@ -20,3 +25,8 @@ api_router.include_router(test_identities.router)
 api_router.include_router(roles.router)
 api_router.include_router(specifications.router)
 api_router.include_router(inventory.router)
+api_router.include_router(credentials.router)
+api_router.include_router(ownership.router)
+api_router.include_router(policies.router)
+api_router.include_router(test_runs.router)
+api_router.include_router(findings.router)

@@ -21,4 +21,25 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Node scripts (browser acceptance harness) run under Node, not the
+    // browser bundle — expose the runtime globals they legitimately use.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        Buffer: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        // Browser-context snippets executed inside the page (addInitScript,
+        // page.evaluate) use these DOM globals.
+        window: 'readonly',
+        document: 'readonly',
+        MutationObserver: 'readonly',
+      },
+    },
+  },
 )
