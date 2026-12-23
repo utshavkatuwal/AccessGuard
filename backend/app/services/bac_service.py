@@ -644,9 +644,48 @@ def update_finding_status(db: Session, owner_id: uuid.UUID,
     old = finding.status
     finding.status = new_status
     db.flush()
+    # Append-only workflow history (Phase 5) + audit trail. Execution
+    # evidence is never touched by a status change.
+    from app.models.finding_workflow import FindingStatusHistory
+
+    db.add(FindingStatusHistory(
+        finding_id=finding.id,
+        event_type="status_change",
+        previous_status=old,
+        new_status=new_status,
+        user_id=owner_id,
+        detail={"note": note[:500]},
+    ))
     audit_repo.record(
         db, user_id=owner_id, action="finding.status_change",
         entity_type="finding", entity_id=str(finding.id),
         payload={"from": old, "to": new_status, "note": note[:500]},
     )
     return finding
+
+
+def list_findings_page(
+    db: Session,
+    owner_id: uuid.UUID,
+    project_id: uuid.UUID | None = None,
+    status_filter: str | None = None,
+    page: int = 1,
+    page_size: int = 50,
+) -> tuple[list[Finding], int]:
+    """Paginated variant of list_findings (Phase 5)."""
+    base = (
+        select(Finding)
+        .join(Project, Project.id == Finding.project_id)
+        .where(Project.owner_id == owner_id)
+    )
+    if project_id is not None:
+        base = base.where(Finding.project_id == project_id)
+    if status_filter:
+        base = base.where(Finding.status == status_filter)
+    total = len(db.execute(base).scalars().all())
+    items = list(db.execute(
+        base.order_by(Finding.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).scalars())
+    return items, total

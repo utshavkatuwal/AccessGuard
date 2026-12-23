@@ -271,6 +271,53 @@ async function main() {
     name: /i confirm i own or have explicit authorization/i,
   }).check()
 
+  // ── 5b. Declare ownership and expected authorization rules ─────────────
+  // The engine never infers these — without declarations only
+  // missing-authentication cases can be generated.
+  const declareOwnership = async (resourceClass, identifier, param, modify) => {
+    await page
+      .getByLabel('Resource class', { exact: true })
+      .fill(resourceClass)
+    await page
+      .getByLabel('Resource identifier', { exact: true })
+      .fill(identifier)
+    await page.getByLabel('Owner identity').selectOption({ label: 'bob' })
+    await page.getByLabel('Parameter name').fill(param)
+    if (modify) {
+      await page
+        .getByRole('checkbox', {
+          name: /allow reversible modification/i,
+        })
+        .check()
+    }
+    await page.getByRole('button', { name: /declare ownership/i }).click()
+    await page
+      .getByText(`${resourceClass}/${identifier}`, { exact: true })
+      .first()
+      .waitFor({ timeout: 10_000 })
+  }
+  await declareOwnership('user', '2', 'user_id', true)
+  await declareOwnership('order', '100', 'order_id', false)
+  check(true, 'declared explicit resource ownership (user/2, order/100)')
+
+  // Object rule: administrators may access any object (matches the
+  // fixture — without it the enforced endpoints would be false positives).
+  await page.getByLabel('Subject role').selectOption({ label: 'Administrator' })
+  await page.getByRole('button', { name: /^add rule$/i }).click()
+  await page.getByText(/Allow Administrator · any object/).waitFor({
+    timeout: 10_000,
+  })
+
+  // Function rule: only administrators may call the admin stats endpoint.
+  await page.getByLabel('Rule kind').selectOption('function_access')
+  await page.getByLabel('Required role').selectOption({ label: 'Administrator' })
+  await page.getByLabel('Path pattern').fill('/api/admin/stats')
+  await page.getByRole('button', { name: /^add rule$/i }).click()
+  await page.getByText(/GET \/api\/admin\/stats · requires Administrator/).waitFor({
+    timeout: 10_000,
+  })
+  check(true, 'declared expected authorization rules (object + function)')
+
   // ── 6. Run the assessment ──────────────────────────────────────────────
   await page.getByRole('button', { name: /run assessment/i }).click()
   try {
@@ -285,7 +332,7 @@ async function main() {
 
   // ── 7. Watch the run reach a terminal state ────────────────────────────
   const completedBadge = page
-    .locator('span', { hasText: /^(completed|completed with errors)$/ })
+    .locator('span', { hasText: /^(completed|completed with errors)$/i })
     .first()
   await completedBadge.waitFor({ timeout: 180_000 })
   const statusText = (await completedBadge.textContent()) ?? ''
@@ -298,12 +345,12 @@ async function main() {
 
   // ── 8. Findings: real violations, correct severities ───────────────────
   await nav(page, '/findings')
-  await page.getByText('IDOR / BOLA', { exact: true }).first().waitFor({
+  await page.getByText(/^IDOR \/ BOLA/).first().waitFor({
     timeout: 30_000,
   })
   check(true, 'BOLA/IDOR finding present on the Findings page')
   check(
-    await page.getByText('Unauthorized modification', { exact: true }).first().isVisible(),
+    await page.getByText(/^Unauthorized modification/).first().isVisible(),
     'modification finding present (critical write)'
   )
   check(

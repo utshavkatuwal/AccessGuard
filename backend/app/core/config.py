@@ -57,6 +57,15 @@ class Settings(BaseSettings):
     bac_max_redirects: int = 0  # redirects are recorded, never followed
     bac_worker_poll_seconds: float = 2.0
 
+    # ── Phase 5 — reporting ──────────────────────────────────────────
+    # Artifact directory (relative paths resolve against the backend
+    # working directory). NEVER a static/web-served path: downloads only
+    # go through the owner-checked API endpoint.
+    report_storage_dir: str = "data/reports"
+    # Hard selection caps keep generation time and export size bounded.
+    report_max_findings: int = 500
+    report_max_runs: int = 25
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
@@ -72,6 +81,16 @@ class Settings(BaseSettings):
             for e in self.local_target_allowlist.split(",")
             if e.strip()
         }
+
+    @property
+    def report_storage_path(self):
+        """Absolute directory for report artifacts (created on demand)."""
+        from pathlib import Path
+
+        path = Path(self.report_storage_dir)
+        if not path.is_absolute():
+            path = Path.cwd() / path
+        return path
 
 
 @lru_cache

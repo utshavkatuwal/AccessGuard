@@ -40,7 +40,13 @@ function collectConsoleErrors(page: Page): string[] {
 
 async function acceptCookieConsent(page: Page) {
   const consent = page.getByRole('dialog', { name: /accept cookies/i })
-  if (await consent.isVisible().catch(() => false)) {
+  // The prompt renders a beat after the first authenticated navigation —
+  // wait briefly for it instead of checking visibility once and missing it.
+  const appeared = await consent
+    .waitFor({ state: 'visible', timeout: 2_500 })
+    .then(() => true)
+    .catch(() => false)
+  if (appeared) {
     await page.getByRole('button', { name: /accept all cookies/i }).click()
     await expect(consent).toBeHidden()
   }

@@ -267,6 +267,7 @@ export interface TestRunDetail extends TestRun {
 export type FindingStatus =
   | 'open'
   | 'confirmed'
+  | 'in_remediation'
   | 'accepted_risk'
   | 'resolved'
   | 'false_positive'
@@ -292,6 +293,158 @@ export interface Finding {
   remediation: string
   firstDetectedAt: string
   lastObservedAt: string
+  // ── Phase 5: remediation workflow ─────────────────────────────────────
+  assignedTo: string | null
+  /** User-authored impact context; '' means unavailable (never invented). */
+  businessImpact: string
+  /** Immutable machine-classified severity, preserved under any override. */
+  severityOriginal: string | null
+  severityOverride: string | null
+  severityOverrideJustification: string
+  severityOverriddenAt: string | null
+  duplicateOf: string | null
+}
+
+/** Effective display severity: human override first, then machine value. */
+export const effectiveSeverity = (finding: Finding): string =>
+  finding.severityOverride ?? finding.severity ?? 'unrated'
+
+// ── Phase 5: reporting, workflow history, retesting, analytics ───────────
+
+export type ReportType =
+  | 'full_assessment'
+  | 'technical_vulnerability'
+  | 'executive_summary'
+  | 'remediation_focus'
+  | 'test_run'
+
+export type ReportFormat = 'pdf' | 'html' | 'json'
+
+export interface SecurityReport {
+  id: string
+  projectId: string
+  reportType: ReportType
+  title: string
+  status: 'building' | 'generated' | 'failed'
+  version: number
+  parentReportId: string | null
+  runIds: string[]
+  /** Formats with a generated artifact — never filesystem paths. */
+  formats: ReportFormat[]
+  artifactSizes: Record<string, number>
+  snapshotBytes: number
+  error: string
+  generatedAt: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SecurityReportDetail extends SecurityReport {
+  /** Immutable point-in-time snapshot the documents were rendered from. */
+  snapshot: Record<string, unknown>
+}
+
+export interface FindingHistoryEvent {
+  id: string
+  findingId: string
+  eventType: 'status_change' | 'assignment' | 'severity' | 'note' | 'correlation' | 'retest'
+  previousStatus: string | null
+  newStatus: string | null
+  userId: string | null
+  username: string | null
+  detail: Record<string, unknown>
+  createdAt: string
+}
+
+export type RetestOutcome =
+  | 'fixed'
+  | 'still_present'
+  | 'inconclusive'
+  | 'regressed'
+
+export interface RetestRecord {
+  id: string
+  findingId: string
+  runId: string | null
+  status: string
+  outcome: RetestOutcome | null
+  originalStatus: string
+  comparison: Record<string, unknown>
+  createdBy: string | null
+  finalizedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CorrelationCandidate {
+  canonicalFinding: Finding
+  duplicateFinding: Finding
+  matchScore: number
+  comparedAttributes: Record<string, unknown>
+}
+
+export interface RetestStats {
+  total: number
+  fixed: number
+  stillPresent: number
+  inconclusive: number
+  regressed: number
+  /** null until a definite outcome exists — never a fake 0%. */
+  successRate: number | null
+}
+
+export interface AnalyticsSummary {
+  hasAssessments: boolean
+  totalRuns: number
+  totalFindings: number
+  bySeverity: Record<string, number>
+  byType: Record<string, number>
+  byStatus: Record<string, number>
+  openCount: number
+  resolvedCount: number
+  awaitingRemediation: number
+  recentRuns: Array<{
+    id: string
+    name: string
+    status: string
+    casesTotal: number
+    casesCompleted: number
+    finishedAt: string | null
+    createdAt: string
+  }>
+  retest: RetestStats
+  lastAssessmentAt: string | null
+}
+
+export interface ComparisonSide {
+  id: string
+  name: string
+  status: string
+  finishedAt: string | null
+  casesTotal: number
+  findingsTotal: number
+  endpointsCovered: number
+}
+
+export interface RunComparison {
+  runA: ComparisonSide
+  runB: ComparisonSide
+  newFindings: Finding[]
+  resolvedFindings: Finding[]
+  persistentFindings: Finding[]
+  reappearingFindings: Finding[]
+  severityChanged: Array<{
+    finding: Finding
+    previousSeverity: string | null
+    newSeverity: string | null
+  }>
+  endpointsOnlyInA: string[]
+  endpointsOnlyInB: string[]
+  endpointsInBoth: string[]
+  configDiffers: boolean
+  configDifferences: string[]
+  limitations: string[]
 }
 
 export type CredentialAuthType = 'bearer' | 'cookie' | 'basic' | 'custom_header'

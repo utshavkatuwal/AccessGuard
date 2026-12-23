@@ -73,6 +73,7 @@ def mark_orphaned_runs(db: Session) -> int:
         run.status = "failed"
         run.error = "Worker restarted while the run was in progress."
         run.finished_at = run.finished_at or _now()
+        _finalize_retests(db, run)
     if orphans:
         db.commit()
         logger.warning("Marked %d orphaned run(s) as failed.", len(orphans))
@@ -125,6 +126,10 @@ def _set_status(db: Session, run: TestRun, status: str, error: str = "") -> None
     if status in ("completed", "completed_with_errors", "failed", "cancelled"):
         run.finished_at = _now()
     db.commit()
+    if status in ("completed", "completed_with_errors", "failed", "cancelled"):
+        # Phase 5: retest outcomes — committed separately so a
+        # bookkeeping failure never rolls back the run status.
+        _finalize_retests(db, run)
 
 
 def _recount(db: Session, run: TestRun) -> dict:
@@ -641,6 +646,21 @@ async def process_run(run_id: uuid.UUID) -> None:
         db.close()
 
 
+def _finalize_retests(db: Session, run: TestRun) -> None:
+    """Phase 5: compute retest outcomes for a terminal run.
+
+    Bookkeeping only — a failure here must never fail the run itself.
+    """
+    try:
+        from app.reporting.services import retest as retest_service
+
+        retest_service.finalize_for_run(db, run)
+        db.commit()
+    except Exception:  # noqa: BLE001 — defensive isolation
+        logger.exception("Retest finalization failed for run %s", run.id)
+        db.rollback()
+
+
 # ── Main loop ──────────────────────────────────────────────────────────
 
 
@@ -697,6 +717,7 @@ def main() -> int:
                         db, crashed, "failed",
                         "Worker error while executing the run.",
                     )
+                    _finalize_retests(db, crashed)
             finally:
                 db.close()
 

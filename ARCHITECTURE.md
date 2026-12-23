@@ -1,17 +1,19 @@
 # AccessGuard — System Architecture
 
-This document describes the AccessGuard system as built through Phase 3: a React
-frontend, a FastAPI backend, and a local PostgreSQL database. It explains how
-components interact, where responsibilities belong, and how data moves through
-the system.
+This document describes the AccessGuard system as built through Phase 4: a React
+frontend, a FastAPI backend, a local PostgreSQL database, and a standalone
+assessment worker. It explains how components interact, where responsibilities
+belong, and how data moves through the system.
 
 Phases 2 and 3 deliver the application foundation: real accounts, server-managed
 sessions, persisted projects, targets, test identities, and roles, plus the
 **endpoint discovery engine** — API specification import (OpenAPI 3.0/3.1,
 Swagger 2.0), parse-only validation, and a server-paginated, project-scoped
-endpoint inventory. Scanning and authorization testing arrive in later phases —
-the extension points are documented in
-[Future Scanner Architecture](#8-future-scanner-architecture).
+endpoint inventory. Phase 4 adds the **Broken Access Control assessment
+engine** — declared ownership and expected policies, encrypted test
+credentials, worker-executed runs with mandatory scope enforcement, and
+evidence-confirmed findings. Further extension points are documented in
+[Future Scanner Architecture](#9-future-scanner-architecture).
 
 ---
 
@@ -22,7 +24,7 @@ flowchart LR
     subgraph Browser["Browser — React + TypeScript + Vite"]
         P["Pages / Layouts / Components<br/>(presentation only)"]
         C["Contexts<br/>AuthContext · WorkspaceContext"]
-        S["Typed service layer<br/>auth · projects · targets · identities · roles<br/>endpoints · specifications"]
+        S["Typed service layer<br/>auth · projects · targets · identities · roles<br/>endpoints · specifications · bac"]
         A["config/api.ts<br/>base URL · credentials · CSRF · ApiError"]
         P --> C --> S --> A
     end
@@ -38,12 +40,18 @@ flowchart LR
         MW --> R
     end
 
+    subgraph WK["Worker — python -m app.bac.worker"]
+        W["BAC engine<br/>scope · generation · execution<br/>classification · evidence"]
+    end
+
     subgraph DB["PostgreSQL (local, user-space)"]
-        T[("users · sessions · projects<br/>targets · test_identities · roles<br/>api_specifications · endpoints<br/>audit_events")]
+        T[("users · sessions · projects<br/>targets · test_identities · roles<br/>api_specifications · endpoints<br/>credentials · ownership · policies<br/>test_runs · test_cases · findings<br/>audit_events")]
     end
 
     A -->|"fetch, credentials:include<br/>X-CSRF-Token"| MW
     R --> SVC --> REP --> ORM["SQLAlchemy 2.x"] --> T
+    W -->|"claim / update<br/>(SKIP LOCKED)"| T
+    W -->|"scope-checked probes"| OUT["Authorized target"]
     T --> V --> JSON["JSON response"]
     JSON --> A
 ```
@@ -75,14 +83,18 @@ AccessGuard/
 │   │   ├── api.ts             ← centralized API configuration + apiFetch + ApiError
 │   │   └── navigation.ts      ← sidebar navigation model
 │   ├── services/              ← typed API services (auth, projects, targets,
-│   │                            identities, roles, endpoints, specifications)
+│   │                            identities, roles, endpoints, specifications,
+│   │                            bac: credentials/runs/findings/ownership/policies)
 │   │                            — the only fetch call sites
 │   ├── contexts/              ← AuthContext (session), WorkspaceContext (data façade)
 │   ├── pages/ · components/   ← presentation (titanium design system),
-│   │                            incl. SpecImportDialog (import wizard)
+│   │                            incl. SpecImportDialog (import wizard),
+│   │                            TestRuns · Findings · TestConfiguration
 │   ├── types.ts               ← shared entity contracts
 │   └── test/                  ← vitest component/integration tests
 ├── e2e/                       ← Playwright end-to-end tests (real backend + DB)
+├── scripts/                   ← browser-acceptance.mjs (Docker-stack acceptance)
+├── vulnapi/                   ← deliberately vulnerable fixture API (Phase 4)
 └── backend/
     ├── pyproject.toml · alembic.ini · .env.example
     ├── scripts/dev_db.py      ← user-space PostgreSQL lifecycle (init/start/stop/ensure)
@@ -94,11 +106,15 @@ AccessGuard/
         │                        dependencies · errors · openapi_parser (parse-only)
         ├── api/v1/            ← router.py + endpoints/ (auth, projects, targets,
         │                        test_identities, roles, audit, inventory,
-        │                        specifications)
+        │                        specifications, credentials, ownership,
+        │                        policies, test_runs, findings)
+        ├── bac/               ← Phase 4 assessment engine (scope, credentials,
+        │                        policies, generation, execution, analysis,
+        │                        classification, evidence, worker process)
         ├── models/            ← SQLAlchemy 2.x mapped classes
         ├── schemas/           ← Pydantic v2 request/response contracts
         ├── services/          ← business logic per domain (incl. spec import
-        │                        pipeline + endpoint service)
+        │                        pipeline + endpoint service + bac_service)
         ├── repositories/      ← data access per domain (endpoint_repo, spec_repo)
         └── middleware/        ← csrf.py, security_headers.py
 ```
@@ -507,7 +523,120 @@ flowchart TD
 
 ---
 
-## 7. Local Development Workflow
+## 7. Broken Access Control Assessment Engine (Phase 4)
+
+Phase 4 turns the workspace into an **evidence-driven authorization
+assessment**: the engine probes *authorization behavior* of a saved target
+with declared identities, and records a finding only when evidence beyond an
+HTTP status code confirms a violation. It never crawls, never brute-forces,
+never chains exploits, and never executes DELETE or any other destructive
+method.
+
+### Components
+
+| Module | Responsibility |
+|---|---|
+| `app/bac/scope.py` | Mandatory scope enforcement for every outbound request: scheme/host/port vs. the target's scope root (`check_base`) and full URL vs. allowed/excluded path patterns (`check_static`), DNS resolve + IP classification (reject loopback/private/link-local/metadata unless the two-layer local-target exception applies), redirect refusal, timeouts, size/rate limits |
+| `app/bac/credentials.py` | Fernet encryption of target-app credentials (`CREDENTIALS_ENCRYPTION_KEY` in gitignored `.env`); plaintext is never persisted, never returned by the API, never logged, never placed in evidence, and never sent to the target until a run starts |
+| `app/bac/policies.py` | Loading declared ownership records and expected-policy rules — authorization expectations are **declared**, never inferred from endpoint names or numeric-looking IDs |
+| `app/bac/generation.py` | Test-case generation: object-level, horizontal, vertical, modification (PUT/PATCH only, requires `allow_modification` — DELETE is never generated), missing-authentication; every probe is paired with a positive owner/role control |
+| `app/bac/execution.py` | Bounded-concurrency execution of one case: control first, probe second, audited request record for each outbound call |
+| `app/bac/classification.py` | Confirmed / denied / inconclusive verdicts — a failed control always yields *inconclusive*, never a finding |
+| `app/bac/analysis.py` + `evidence.py` | Evidence comparison (resource-identity match, sensitive-field exposure, verified state change, similarity to the owner control) and minimal, secret-free evidence storage |
+| `app/bac/worker.py` | Standalone worker process (`python -m app.bac.worker`): claims runs with `FOR UPDATE SKIP LOCKED`, re-validates scope from the stored run configuration, marks runs orphaned by a restart as `failed` |
+
+### Data model (migration `0003_bac_engine`)
+
+`test_identity_credentials`, `resource_ownership`,
+`authorization_policies`, `authorization_policy_rules`, `test_runs`,
+`test_cases`, `test_executions`, `test_evidence`, `findings`.
+
+- **Run lifecycle** — `test_runs.status`: `pending → validating → running →
+  completed | completed_with_errors | failed | cancelled`. The API only
+  enqueues, reads, and requests cancellation; execution happens in the
+  worker process, never inside an HTTP handler.
+- **Findings** — `finding_type` ∈ `bola_idor`, `horizontal_escalation`,
+  `vertical_escalation`, `missing_authorization`, `modification`. Severity is
+  written **only** on confirmed findings: write-impacting (`modification`) →
+  `critical`, read-impacting → `high`. Status transitions are audited.
+- **Ownership** — a resource class + identifier + owning identity + parameter
+  name (+ optional `allow_modification`). Without a declared row, object-level
+  cases are simply not generated — no guessing.
+- **Expected rules** — `object_access` (who may read/modify which objects)
+  and `function_access` (which role may call which method+path). The
+  fixture/project policy needs an explicit `object_access` allow rule for
+  privileged roles, otherwise enforced endpoints become false positives.
+
+### Execution workflow
+
+```mermaid
+flowchart TD
+    U["POST /projects/{id}/test-runs<br/>target · endpoints · identities · flags"] --> V{"ScopeGate.check_base<br/>scheme/host/port + paths"}
+    V -->|"rejected"| R1["400 — nothing persisted"]
+    V -->|"ok"| P["Run saved as pending<br/>(config snapshot is immutable)"]
+    P --> W["Worker claims run<br/>FOR UPDATE SKIP LOCKED<br/>pending → validating"]
+    W --> RV{"Re-validates scope,<br/>identifies, ownership,<br/>rules from the snapshot"}
+    RV -->|"invalid"| F1["failed (audited reason)"]
+    RV -->|"ok"| G["Generate cases:<br/>object · horizontal · vertical ·<br/>modification (PUT/PATCH) · missing-auth"]
+    G --> E["For each case: owner/role control →<br/>probe, bounded concurrency, rate limits,<br/>every request scope-checked and audited"]
+    E --> C{"Classification"}
+    C -->|"control failed"| I["inconclusive — never a finding"]
+    C -->|"control passed"| A{"Evidence beyond status:<br/>identity match · sensitive fields ·<br/>verified state change · ≥90% similarity"}
+    A -->|"confirmed"| FN["Finding + evidence + severity<br/>critical (write) / high (read)"]
+    A -->|"denied"| N["no finding"]
+    FN --> S["running → completed |<br/>completed_with_errors"]
+```
+
+### Scope enforcement (every outbound request)
+
+1. The **base URL is the scope root**, validated once at run creation and
+   again by the worker (`ScopeGate.check_base`): scheme allowlist, host/port
+   against the stored target, excluded-base rejection, and allowed-path
+   reachability.
+2. Every request URL passes `check_static`: allowed/excluded path patterns,
+   scheme allowlist, DNS resolution with classification — loopback, private,
+   link-local, and metadata addresses are **rejected**.
+3. **Two-layer local-target exception**: a global `LOCAL_TARGET_ALLOWLIST`
+   (exact `host:port`, used only for the bundled `vulnapi` fixture) *and* the
+   per-target `local_target_approved` flag must both hold. There is no global
+   "allow private networks" switch.
+4. The classified IP is **pinned for the connection** (revalidated at dial),
+   redirects are never followed, `trust_env=False` (no proxy inheritance),
+   and per-run timeouts, byte caps, rate limits, and bounded concurrency apply.
+
+### Test identities and credentials
+
+Test identities are **target-application accounts**, distinct from platform
+users. Their credentials are submitted once into a write-only drawer,
+Fernet-encrypted before storage, never displayed again, and released to the
+worker only when a run starts. Evidence and logs contain no token material.
+
+### Routes (owner-scoped; foreign ids return 404)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET/PUT/DELETE` | `/test-identities/{id}/credential` | Write-only credential status, set, remove (value never returned) |
+| `GET/POST` | `/projects/{id}/resource-ownership` | List / declare ownership records |
+| `PATCH/DELETE` | `/resource-ownership/{id}` | Edit / remove a record |
+| `GET/POST` | `/projects/{id}/authorization-policies` | List / create expected-behavior policies |
+| `PATCH/DELETE` | `/authorization-policies/{id}` | Edit / remove a policy |
+| `POST` | `/authorization-policies/{id}/rules` | Add an object-access / function-access rule |
+| `DELETE` | `/authorization-policy-rules/{id}` | Remove a rule |
+| `POST` | `/projects/{id}/test-runs` | Enqueue an assessment (validated, then executed by the worker) |
+| `GET` | `/test-runs`, `/test-runs/{id}` | Run list / detail with cases and findings |
+| `POST` | `/test-runs/{id}/cancel` | Cooperative cancellation |
+| `GET` | `/findings`, `/findings/{id}` | Filterable finding list / detail with evidence |
+| `PATCH` | `/findings/{id}` | Audited triage status + note (severity is never hand-set) |
+
+### Out of scope (enforced by design)
+
+Crawling, internet scanning, brute force/spraying, exploit chaining,
+destructive or DoS methods, automated exploitation, data extraction beyond
+minimal evidence, and AI-generated payloads. DELETE is never auto-executed.
+
+---
+
+## 8. Local Development Workflow
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
@@ -548,30 +677,35 @@ Environment variables (all secrets live in gitignored `.env` files):
 | `SESSION_TTL_DAYS` | Session lifetime (default 7) |
 | `VITE_API_BASE_URL` | Frontend API path — relative `/api/v1` (proxied to FastAPI) |
 | `VITE_PROXY_TARGET` | Dev-proxy target (default `http://127.0.0.1:8000`) |
+| `CREDENTIALS_ENCRYPTION_KEY` | Fernet key for target-app credentials — **required**, lives in gitignored `.env`; the backend refuses credential configuration without it and has no plaintext fallback |
+| `LOCAL_TARGET_ALLOWLIST` | Exact `host:port` entries exempted from private-IP rejection (default `vulnapi:9000`) — one half of the two-layer local-target exception; never a global private-network switch |
 
 ---
 
-## 8. Future Scanner Architecture
+## 9. Future Scanner Architecture
 
-Phase 2 makes **no outbound requests to any target**. Later phases add scanning
-without restructuring the application:
+The Phase 2 statement — **no outbound requests to any target** — still holds
+for discovery; Phase 4 added the first controlled outbound path through the
+`app/bac` package. Later phases extend it without restructuring:
 
-- **New aggregates via Alembic** — Phase 3 already added `api_specifications`
-  and `endpoints` (both hanging off `projects`); future phases add `scan_runs`,
-  `findings`, and `evidence` the same way — off `targets` (FK), never off
-  free-form URLs. Migrations extend the schema; no existing table is
-  repurposed.
-- **New package `app/services/scanner/`** — discovery services, authorization-testing
-  services, and run orchestration live apart from ordinary API handling. The API
-  layer only *enqueues* work (a future outbox table) and *reads* results; execution
-  happens in background workers so request latency and scanning are isolated.
-- **SSRF chokepoint contract** — every future outbound fetch must pass a single
-  `TargetUrlValidator` before any socket is opened:
+- **New aggregates via Alembic** — Phases 3 and 4 added `api_specifications`,
+  `endpoints`, `test_runs`, `test_cases`, `findings`, and friends (all hanging
+  off `projects`); future phases add further aggregates the same way — off
+  `targets` (FK), never off free-form URLs. Migrations extend the schema; no
+  existing table is repurposed.
+- **New package `app/bac/` (done for Phase 4)** — discovery services,
+  authorization-testing services, and run orchestration live apart from
+  ordinary API handling. The API layer only *enqueues* work (the `test_runs`
+  table) and *reads* results; execution happens in the standalone
+  `app.bac.worker` process so request latency and scanning are isolated.
+- **SSRF chokepoint contract** — every outbound fetch passes the single
+  `app/bac/scope.py` gate before any socket is opened:
   1. scheme allowlist (`https`, explicitly `http` only if configured),
   2. port allowlist, no arbitrary ports,
   3. DNS resolution with rejection of private, loopback, link-local, and
-     metadata addresses (re-checked on every redirect),
-  4. redirect caps with per-hop revalidation,
+     metadata addresses (the classified IP is pinned at connect time),
+  4. redirects are never followed (no per-hop revalidation needed — the
+     request simply stops at the first hop),
   5. per-run request, byte, and time budgets,
   6. network-level egress restrictions as the final backstop.
   Stored `targets` rows (with their allow/excluded paths) are the only allowlist
@@ -580,10 +714,11 @@ without restructuring the application:
 
 ---
 
-## 9. Testing Strategy
+## 10. Testing Strategy
 
 | Suite | Scope | Isolation |
 |---|---|---|
-| `backend/tests` (pytest + httpx) | Registration, login, sessions, CSRF, rate limits, project/target/identity/role CRUD, ownership (IDOR), validation, audit, DB constraints; **OpenAPI/Swagger parsing (30 tests)** — formats, `$ref` locality, limits, classification, hostile input; **endpoint discovery (37 tests)** — validate/preview/import, diff counts, inventory filters/pagination/sort, manual CRUD, ownership | `accessguard_test` database; migrations run per session; never the dev DB |
-| `src/test` (vitest + testing-library) | Auth bootstrap, login/register flows, protected routing, logout, workspace CRUD against mocked services, loading/error/empty states, theme; **endpoint inventory + import wizard** — server-paginated list, filters, detail drawer, validate → preview → confirm → summary, conflict/empty/error states | jsdom; `fetch`/services mocked; no real network |
+| `backend/tests` (pytest + httpx) | Registration, login, sessions, CSRF, rate limits, project/target/identity/role CRUD, ownership (IDOR), validation, audit, DB constraints; **OpenAPI/Swagger parsing (30 tests)** — formats, `$ref` locality, limits, classification, hostile input; **endpoint discovery (37 tests)** — validate/preview/import, diff counts, inventory filters/pagination/sort, manual CRUD, ownership; **BAC engine (Phase 4)** — scope gate incl. `check_base`, credential encryption round-trip, policy loading, case generation, classification/evidence rules, worker lifecycle (claim, cancel, orphan recovery), API surface (196 backend tests total) | `accessguard_test` database; migrations run per session; never the dev DB |
+| `src/test` (vitest + testing-library) | Auth bootstrap, login/register flows, protected routing, logout, workspace CRUD against mocked services, loading/error/empty states, theme; **endpoint inventory + import wizard** — server-paginated list, filters, detail drawer, validate → preview → confirm → summary, conflict/empty/error states; **Test Runs / Findings / Test Configuration** — run list-detail-cancel polling, finding filters + evidence drawer + audited triage, target/scope/identity/credential/ownership/rule forms (36 tests) | jsdom; `fetch`/services mocked; no real network |
 | `e2e/` (Playwright + axe) | Full stack: register → login → session persistence → CRUD → logout → route protection, both themes, mobile, axe accessibility, zero console errors | Playwright starts Vite **and** the backend against `accessguard_e2e` |
+| `scripts/browser-acceptance.mjs` (Docker stack) | End-to-end Phase 4 acceptance against `docker compose`: register → project → OpenAPI import → identities → local-target approval → encrypted credentials → endpoint selection → ownership + expected rules → run → terminal status → real findings (IDOR/BOLA, critical modification) → enforced endpoints unflagged → evidence drawer → audited triage → clean console | Runs against the full compose stack (`localhost:3000`) with the bundled `vulnapi` fixture |

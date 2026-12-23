@@ -59,13 +59,6 @@ const renderNavLinks = (
                 {!isCollapsed && (
                   <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <span className="truncate">{item.label}</span>
-                    {item.phase1State === 'unavailable' && (
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full border border-border-strong"
-                        title="Available once the scanner backend connects"
-                        aria-hidden="true"
-                      />
-                    )}
                   </span>
                 )}
               </>

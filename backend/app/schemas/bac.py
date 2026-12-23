@@ -217,7 +217,8 @@ class RunDetailOut(RunOut):
 
 
 FindingStatus = Literal[
-    "open", "confirmed", "accepted_risk", "resolved", "false_positive",
+    "open", "confirmed", "in_remediation", "accepted_risk", "resolved",
+    "false_positive",
 ]
 
 
@@ -247,6 +248,14 @@ class FindingOut(CamelModel):
     last_observed_at: datetime
     created_at: datetime
     updated_at: datetime
+    # ── Phase 5 (all additive with defaults) ──────────────────────────
+    assigned_to: uuid.UUID | None = None
+    business_impact: str = ""
+    severity_original: str | None = None
+    severity_override: str | None = None
+    severity_override_justification: str = ""
+    severity_overridden_at: datetime | None = None
+    duplicate_of: uuid.UUID | None = None
 
 
 class FindingStatusUpdate(CamelModel):

@@ -17,7 +17,6 @@ export interface NavItem {
   section: string
   description: string
   icon: LucideIcon
-  phase1State?: 'unavailable'
 }
 
 export const primaryNavigation: NavItem[] = [
@@ -62,7 +61,6 @@ export const primaryNavigation: NavItem[] = [
     section: 'Execution',
     description: 'Assessment execution queue and historical run logs',
     icon: Play,
-    phase1State: 'unavailable',
   },
   {
     path: '/findings',
@@ -70,7 +68,6 @@ export const primaryNavigation: NavItem[] = [
     section: 'Results',
     description: 'Detected Broken Access Control, IDOR, and BOLA evidence',
     icon: ShieldAlert,
-    phase1State: 'unavailable',
   },
   {
     path: '/reports',
@@ -78,7 +75,6 @@ export const primaryNavigation: NavItem[] = [
     section: 'Deliverables',
     description: 'Exportable security verification reports',
     icon: FileText,
-    phase1State: 'unavailable',
   },
   {
     path: '/settings',

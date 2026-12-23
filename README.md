@@ -6,7 +6,7 @@ AccessGuard is a web application security testing platform designed to discover
 API endpoints and identify Broken Access Control vulnerabilities (IDOR/BOLA,
 horizontal and vertical privilege escalation).
 
-## Current status — Phase 3 (endpoint discovery)
+## Current status — Phase 4 (authorization assessment)
 
 This build ships a real FastAPI + PostgreSQL backend and a React frontend wired
 to it:
@@ -21,17 +21,27 @@ to it:
   specification (JSON or YAML, upload or paste) and get a project-scoped,
   server-paginated endpoint inventory: validate → preview → confirm →
   new/updated/unchanged summary, then search, filter, sort, and inspect every
-  operation (parameters, request body, responses, security). Discovery is
-  **parse-only**: no request is ever sent to a described target, no external
-  `$ref` is fetched, and uploaded content is never executed.
+  operation. Discovery is **parse-only**: no request is ever sent to a
+  described target, no external `$ref` is fetched, and uploaded content is
+  never executed.
+- **Authorization assessment (BOLA/IDOR, escalation, missing auth)** — declare
+  resource ownership and expected authorization rules, store target-app
+  credentials encrypted (Fernet, write-only), and run an assessment from Test
+  Configuration. A separate **worker** process executes the cases with
+  mandatory scope enforcement on every outbound request; findings are recorded
+  only with evidence beyond a status code (resource-identity match, sensitive
+  fields, verified state change, ≥90% similarity to the owner control).
+  Severity is set only on confirmed findings — write-impacting violations are
+  `critical`, read-impacting are `high` — and every triage change is audited.
 - **Honest UI** — no mock auth, no seeded demo records, distinct loading /
   empty / error / unauthorized states, and a meaningful error when the backend
-  is unreachable.
+  is unreachable. Test Runs and Findings show real backend data.
 
-**Not in this build (later phases):** crawling, scanning, test execution,
-findings, reports, and any outbound request to a configured target. See
-`ARCHITECTURE.md` for the system design, the Phase 3 import pipeline, and the
-planned scanner extension points.
+**Not in this build (later phases):** crawling, internet scanning, brute
+force/spraying, exploit chaining, destructive or DoS methods, automated
+exploitation, and reporting beyond the findings views. See `ARCHITECTURE.md`
+for the system design, the Phase 3 import pipeline, and the Phase 4 assessment
+engine.
 
 ## Technology stack
 
@@ -128,21 +138,31 @@ uv run alembic downgrade base     # roll back
 
 ## Docker Compose (full stack)
 
-One command builds and runs everything — React, FastAPI, PostgreSQL — with no
-dependency on anything installed on the host except Docker:
+One command builds and runs everything — React, FastAPI, PostgreSQL, the
+assessment **worker**, and the deliberately vulnerable `vulnapi` fixture —
+with no dependency on anything installed on the host except Docker:
 
 ```bash
-cp .env.example .env        # once: sets POSTGRES_PASSWORD and ports
+cp .env.example .env        # once: sets POSTGRES_PASSWORD, Fernet key, ports
 docker compose up --build
 ```
+
+> Phase 4 requires `CREDENTIALS_ENCRYPTION_KEY` (a Fernet key) in `.env` —
+> compose refuses to start the backend/worker without it. Generate one with
+> `python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+> `LOCAL_TARGET_ALLOWLIST=vulnapi:9000` exempts only the bundled fixture from
+> private-IP rejection; it is not a general private-network switch.
 
 Open <http://localhost:3000>. The API is also reachable on
 <http://127.0.0.1:8000> (loopback only), with docs at `/docs`.
 
 ```
 Browser ──► nginx (frontend:3000) ──/api──► FastAPI (backend) ──► PostgreSQL (db)
-                 │                                              ▲
-                 └── serves the built SPA                       │ internal network only
+                 │                              │
+                 └── serves the built SPA       └── enqueues runs
+                         │                             │
+Worker (python -m app.bac.worker) ◄── test_runs ───────┘
+        └── scope-checked probes ──► vulnapi (fixture, http://vulnapi:9000)
 ```
 
 **The frontend proxies `/api` here too.** The built app calls `/api/v1/…`
@@ -210,9 +230,14 @@ never the Docker volume:
 
 ```bash
 npm test                                             # frontend — 36 tests
-cd backend && uv run pytest                          # backend  — 106 tests
+cd backend && uv run pytest                          # backend  — 196 tests
 npm run test:e2e                                     # e2e      —  3 tests
 npm run lint && npm run typecheck                    # lint + types
+
+# Full-stack acceptance against the running Docker compose stack
+# (register → import → identities → credentials → ownership/rules → run →
+#  findings → triage; uses the bundled vulnapi fixture):
+node scripts/browser-acceptance.mjs
 ```
 
 ### Environment variables
@@ -226,13 +251,15 @@ npm run lint && npm run typecheck                    # lint + types
 | `COOKIE_SECURE` | `false` | Force `Secure` cookies (auto-on under HTTPS) |
 | `SESSION_TTL_DAYS` | `7` | Session lifetime |
 | `VITE_API_BASE_URL` | `/api/v1` | Build-time API path — must stay **relative** |
+| `CREDENTIALS_ENCRYPTION_KEY` | — (required) | Fernet key for target-app credentials; gitignored `.env`, no plaintext fallback |
+| `LOCAL_TARGET_ALLOWLIST` | `vulnapi:9000` | Exact `host:port` exempted from private-IP rejection — only for the bundled fixture |
 
 ---
 
 ## Tests
 
 ```bash
-# Backend — 106 tests on an isolated accessguard_test database
+# Backend — 196 tests on an isolated accessguard_test database
 cd backend && uv run pytest
 
 # Frontend — 36 unit tests (service layer mocked, no fabricated fixtures)
@@ -270,6 +297,11 @@ Base path `/api/v1`. Errors use a single shape:
 | Roles | `GET /roles`, `POST /projects/{id}/roles`, `PATCH/DELETE /roles/{id}` |
 | Endpoints | `GET/POST /projects/{id}/endpoints`, `GET/PATCH/DELETE /endpoints/{id}`, `GET /endpoints/summary` |
 | Specifications | `POST /projects/{id}/specifications/validate`, `POST /projects/{id}/specifications` (upload), `POST /projects/{id}/specifications/text`, `GET /projects/{id}/specifications`, `GET/DELETE /specifications/{id}` |
+| Credentials | `GET/PUT/DELETE /test-identities/{id}/credential` (write-only — the value is never returned) |
+| Ownership | `GET/POST /projects/{id}/resource-ownership`, `PATCH/DELETE /resource-ownership/{id}` |
+| Policies | `GET/POST /projects/{id}/authorization-policies`, `PATCH/DELETE /authorization-policies/{id}`, `POST /authorization-policies/{id}/rules`, `DELETE /authorization-policy-rules/{id}` |
+| Test runs | `POST /projects/{id}/test-runs` (enqueue), `GET /test-runs`, `GET /test-runs/{id}`, `POST /test-runs/{id}/cancel` |
+| Findings | `GET /findings`, `GET /findings/{id}`, `PATCH /findings/{id}` (audited triage) |
 
 Sessions are HttpOnly cookies (`accessguard_session`), CSRF uses a double-submit
 token plus Origin checks (`accessguard_csrf`), and every request is
@@ -287,18 +319,20 @@ Endpoints absent from a newer specification are never deleted.
 ## Project layout
 
 ```
-backend/            FastAPI app (app/core, app/api/v1, app/models, app/schemas,
-                    app/repositories, app/services, app/middleware), alembic, tests
+backend/            FastAPI app (app/core, app/api/v1, app/bac, app/models,
+                    app/schemas, app/repositories, app/services, app/middleware),
+                    alembic, tests
 src/                React app (pages, components, contexts, services, config)
 e2e/                Playwright specs
-ARCHITECTURE.md     System design, data model, auth flow, future scanner design
+scripts/            browser-acceptance.mjs — Docker-stack acceptance run
+vulnapi/            deliberately vulnerable fixture API for local assessments
+ARCHITECTURE.md     System design, data model, auth flow, Phase 4 engine
 ```
 
 ## Planned features
 
-- IDOR/BOLA detection
-- Horizontal and vertical privilege escalation testing
-- Role and permission analysis
-- HTTP request and response inspection
-- Automated and manual security testing
-- Professional vulnerability reporting
+- Reports and export
+- Additional test-case coverage as new declared policies are added
+- Role and permission analysis views
+- HTTP request and response inspection surfaces beyond finding evidence
+- Automated and manual security testing workflows

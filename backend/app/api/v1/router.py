@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    analytics,
     auth,
     credentials,
     findings,
@@ -10,6 +11,7 @@ from app.api.v1.endpoints import (
     ownership,
     policies,
     projects,
+    reports,
     roles,
     specifications,
     targets,
@@ -30,3 +32,5 @@ api_router.include_router(ownership.router)
 api_router.include_router(policies.router)
 api_router.include_router(test_runs.router)
 api_router.include_router(findings.router)
+api_router.include_router(reports.router)
+api_router.include_router(analytics.router)
