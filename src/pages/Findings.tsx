@@ -384,6 +384,14 @@ const Findings: React.FC = () => {
         prev && prev.projectId === effectiveProjectId
           ? {
               ...prev,
+              items: prev.items.map((item) =>
+                item.id === updated.id ? updated : item
+              ),
+            }
+          : prev
+      )
+    },
+    [effectiveProjectId]
 
   const filteredFindings = useMemo(() => {
     const term = searchTerm.trim().toLowerCase()
