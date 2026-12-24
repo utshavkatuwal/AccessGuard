@@ -729,6 +729,14 @@ coverage sets; when the two runs' configurations differ (endpoint selection,
 identities, policies) that fact is reported in `configDifferences` and
 `limitations` instead of being glossed over.
 
+### Routes (owner-scoped; foreign ids return 404)
+
+```
+GET    /projects/{id}/reports                    list (paged)
+POST   /projects/{id}/reports                    generate (snapshot + artifacts)
+GET    /projects/{id}/reports/{rid}              detail incl. snapshot preview
+GET    /projects/{id}/reports/{rid}/download     authenticated artifact download
+GET    /findings                                 filtered, paged finding list
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
