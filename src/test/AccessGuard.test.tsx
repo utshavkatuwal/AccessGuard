@@ -1365,3 +1365,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       })
     )
     await user.selectOptions(screen.getByLabelText(/override severity/i), 'low')
+    await user.type(screen.getByLabelText(/override justification/i), 'short')
+    await user.click(
+      screen.getByRole('button', { name: /apply override/i })
+    )
+    expect(mockBac.overrideFindingSeverity).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText(/override justification/i))
+    await user.type(
