@@ -519,6 +519,7 @@ const Findings: React.FC = () => {
         )
       )
       setSelectedFinding(updated)
+      replaceLoadedFinding(updated)
       setOverrideSeverity('')
       setOverrideJustification('')
       showToast(
@@ -548,7 +549,9 @@ const Findings: React.FC = () => {
         bacService.requestRetest(selectedFinding.id)
       )
       showToast(
-        `Retest queued as run ${record.runId.slice(0, 8)}… — the worker will execute it.`
+        record.runId
+          ? `Retest queued as run ${record.runId.slice(0, 8)}… — the worker will execute it.`
+          : 'Retest queued — the worker will execute it.'
       )
       const records = await guard(() =>
         bacService.listRetests(selectedFinding.id)
@@ -568,11 +571,10 @@ const Findings: React.FC = () => {
     candidate: CorrelationCandidate,
     decision: 'merge' | 'reject'
   ) => {
-    if (!projectId) return
+    if (!effectiveProjectId) return
     try {
       await guard(() =>
         bacService.decideCorrelation({
-          projectId,
           canonicalId: candidate.canonicalFinding.id,
           duplicateId: candidate.duplicateFinding.id,
           decision,
