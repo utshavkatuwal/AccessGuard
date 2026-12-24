@@ -721,6 +721,14 @@ outcome never changes the finding's status automatically.
 
 `GET /projects/{id}/analytics/summary` (and `/trends`) aggregates real rows:
 totals, severity/type/status breakdowns, open vs. resolved vs. awaiting
+remediation counts, retest outcome rates, last-assessment timestamp — with an
+honest `hasAssessments: false` empty state (zero findings ≠ "secure").
+`GET /projects/{id}/analytics/comparison?runA=&runB=` classifies findings as
+new / resolved / persistent / reappearing / severity-changed with endpoint
+coverage sets; when the two runs' configurations differ (endpoint selection,
+identities, policies) that fact is reported in `configDifferences` and
+`limitations` instead of being glossed over.
+
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
