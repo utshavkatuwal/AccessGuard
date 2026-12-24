@@ -318,6 +318,14 @@ const Findings: React.FC = () => {
     if (!effectiveProjectId) return
     let cancelled = false
     guard(() => bacService.correlationCandidates(effectiveProjectId))
+      .then((candidates) => {
+        if (cancelled) return
+        setCorrelationData({
+          projectId: effectiveProjectId,
+          items: candidates,
+        })
+      })
+      .catch(() => {
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
