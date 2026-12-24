@@ -251,14 +251,6 @@ const Reports: React.FC = () => {
       : (projects[0]?.id ?? '')
 
   useEffect(() => {
-    }
-  }, [projects, projectId])
-
-  const reload = useCallback(() => {
-    if (!projectId) {
-      setReports([])
-      setRuns([])
-      setStatus('ready')
       return
     }
     setStatus('loading')
