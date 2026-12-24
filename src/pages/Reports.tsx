@@ -84,12 +84,9 @@ interface ReportSnapshot {
 const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
   detail,
 }) => {
-  const assessments = Array.isArray(snapshot?.assessments)
-    ? snapshot.assessments
-    : []
-  const limitations = Array.isArray(snapshot?.limitations)
-    ? snapshot.limitations
-    : []
+  const snapshot = detail.snapshot as ReportSnapshot
+  const summary = snapshot.summary ?? {}
+  const bySeverity = summary.bySeverity ?? {}
   const severityOrder = ['critical', 'high', 'medium', 'low', 'informational', 'unrated']
 
   return (
