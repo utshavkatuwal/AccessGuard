@@ -1437,3 +1437,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     ).toBeInTheDocument()
   })
 
+  it('requires a human decision before merging duplicate candidates', async () => {
+    mockBac.correlationCandidates.mockResolvedValue([P5_CORRELATION])
+    mockBac.decideCorrelation.mockResolvedValue({
+      id: 'corr-1',
+      state: 'merged',
+    })
+    const user = userEvent.setup()
+    renderPage(<Findings />)
