@@ -1301,3 +1301,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     await user.click(
       await screen.findByRole('button', {
         name: /preview baseline authorization report/i,
+      })
+    )
+
+    expect(mockBac.getReport).toHaveBeenCalledWith('rep-1')
+    expect(await screen.findByText('Severity distribution')).toBeInTheDocument()
+    expect(
+      screen.getByText(/cross-tenant invoice read/i)
+    ).toBeInTheDocument()
