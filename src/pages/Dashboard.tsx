@@ -348,6 +348,14 @@ const Dashboard: React.FC = () => {
                       ))}
                     </Select>
                   </div>
+                )}
+              </div>
+              {activeProject && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Project: {activeProject.name}
+                </p>
+              )}
+              <div className="mt-3">
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
