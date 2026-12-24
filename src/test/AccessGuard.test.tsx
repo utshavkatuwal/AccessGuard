@@ -1125,3 +1125,11 @@ const P5_HISTORY: FindingHistoryEvent[] = [
     findingId: 'f-1',
     eventType: 'status_change',
     previousStatus: 'open',
+    newStatus: 'in_remediation',
+    userId: 'u-1',
+    username: 'alice',
+    detail: { note: 'sprint 12' },
+    createdAt: '2026-12-23T11:00:00.000Z',
+  },
+]
+
