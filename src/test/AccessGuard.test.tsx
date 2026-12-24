@@ -1261,3 +1261,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     const user = userEvent.setup()
     renderPage(<Reports />)
 
+    await user.click(
+      await screen.findByLabelText(/select assessment baseline assessment/i)
+    )
+    await user.click(screen.getByRole('button', { name: /generate report/i }))
+
+    expect(mockBac.createReport).toHaveBeenCalledWith(
+      'p-1',
+      expect.objectContaining({ reportType: 'full_assessment', runIds: ['run-baseline'] })
