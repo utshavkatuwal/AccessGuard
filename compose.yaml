@@ -63,6 +63,10 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    # Phase 5: generated report artifacts (snapshot PDF/HTML/JSON) live in a
+    # named volume — never a public directory, and they survive restarts.
+    volumes:
+      - reportdata:/app/data
     networks: [internal]
 
   worker:
@@ -145,6 +149,9 @@ services:
 
 volumes:
   pgdata:
+  # Phase 5: report artifacts written by the backend (never committed, never
+  # served from a public static directory — downloads go through the API).
+  reportdata:
 
 networks:
   internal:
