@@ -182,6 +182,15 @@ const TestRuns: React.FC = () => {
     const base = runs.find((run) => run.id === compareRunA)
     if (!base) return
     setCompareBusy(true)
+    setCompareError(null)
+    try {
+      const result = await guard(() =>
+        bacService.runComparison(base.projectId, compareRunA, compareRunB)
+      )
+      setComparison(result)
+    } catch (err) {
+      setComparison(null)
+      setCompareError(
     }
   }
 
