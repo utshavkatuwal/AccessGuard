@@ -1357,3 +1357,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       severityOverride: 'low',
     })
     const user = userEvent.setup()
+    renderPage(<Findings />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /view details for cross-tenant invoice read/i,
+      })
+    )
+    await user.selectOptions(screen.getByLabelText(/override severity/i), 'low')
