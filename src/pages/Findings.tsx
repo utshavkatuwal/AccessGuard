@@ -73,6 +73,15 @@ const STATUS_LABELS: Record<FindingStatus, string> = {
   false_positive: 'False positive',
 }
 
+const typeLabel: Record<string, string> = {
+  bola_idor: 'IDOR / BOLA',
+  horizontal_escalation: 'Horizontal escalation',
+  vertical_escalation: 'Vertical escalation',
+  missing_authorization: 'Missing authentication',
+  modification: 'Unauthorized modification',
+  function_level: 'Function-level access',
+}
+
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
