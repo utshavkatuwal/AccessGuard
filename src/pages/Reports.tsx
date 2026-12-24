@@ -262,6 +262,7 @@ const Reports: React.FC = () => {
         setListData({
           projectId: effectiveProjectId,
           reports: reportPage.items,
+          runs: runPage.items
             .filter((run) =>
               ['completed', 'completed_with_errors'].includes(run.status)
             )
@@ -270,10 +271,9 @@ const Reports: React.FC = () => {
               name: run.name,
               status: run.status,
               finishedAt: run.finishedAt,
-            }))
-        )
-        setError(null)
-        setStatus('ready')
+            })),
+        })
+        setListError(null)
       })
       .catch((err: unknown) => {
         setError({
