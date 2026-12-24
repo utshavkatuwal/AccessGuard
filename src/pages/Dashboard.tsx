@@ -452,6 +452,14 @@ const Dashboard: React.FC = () => {
                         </span>
                       </li>
                     ))}
+                  </ul>
+                )}
+              </div>
+              <div className="mt-4 border-t border-border-muted pt-3">
+                <Link
+                  to="/findings"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-emerald-text transition-opacity hover:opacity-80"
+                >
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
