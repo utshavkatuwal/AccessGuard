@@ -1061,3 +1061,11 @@ const P5_FINDING: Finding = {
   severityOverride: 'critical',
   severityOverrideJustification: 'Invoices carry payment references.',
   severityOverriddenAt: '2026-12-23T11:00:00.000Z',
+  duplicateOf: null,
+}
+
+const P5_FINDING_B: Finding = {
+  ...P5_FINDING,
+  id: 'f-2',
+  title: 'Cross-tenant invoice line read',
+  path: '/api/invoices/{id}/lines',
