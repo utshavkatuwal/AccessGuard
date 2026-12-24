@@ -278,6 +278,14 @@ const Reports: React.FC = () => {
       .catch((err: unknown) => {
         if (cancelled) return
         setListError({
+          projectId: effectiveProjectId,
+          error: {
+            kind: 'server',
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Could not load reports from the server.',
+          },
         })
         setStatus('error')
       })
