@@ -280,10 +280,10 @@ const Findings: React.FC = () => {
         setFindingsError(null)
       })
       .catch((err: unknown) => {
-          message:
-            err instanceof Error
-              ? err.message
-              : 'Could not load findings from the server.',
+        if (cancelled) return
+        setFindingsError({
+          projectId: effectiveProjectId,
+          error: {
         })
         setStatus('error')
       })
