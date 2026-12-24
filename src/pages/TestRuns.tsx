@@ -485,6 +485,14 @@ const TestRuns: React.FC = () => {
                 {compareError}
               </p>
             )}
+
+            {comparison && (
+              <div className="mt-5 space-y-4 border-t border-border-muted pt-4">
+                {/* Run sides */}
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+                  <div>
+                    <dt className="text-muted-foreground">Baseline findings</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-foreground">
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
