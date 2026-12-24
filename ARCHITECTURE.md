@@ -753,6 +753,14 @@ GET    /projects/{id}/analytics/summary|trends|comparison
 ### Data model (migration `0004_reporting`, additive-only)
 
 New tables: `security_reports`, `report_finding_snapshots`,
+`finding_status_history`, `finding_correlations`, `retest_records`.
+Added columns on `findings`: `assigned_to`, `business_impact`,
+`severity_original`, `severity_override(+justification, overridden_by, at)`,
+`duplicate_of`. No existing column is altered or dropped.
+
+### Docker
+
+`compose.yaml` mounts the named volume `reportdata:/app/data` on the backend
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
