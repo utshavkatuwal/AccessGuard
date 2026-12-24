@@ -216,6 +216,11 @@ const Dashboard: React.FC = () => {
               {subhead}
             </p>
 
+            {summaryError && (
+              <p className="mt-2 max-w-xl text-xs text-amber-600 dark:text-amber-400">
+                {summaryError}
+              </p>
+            )}
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <Button variant="primary" size="lg" onClick={() => navigate('/projects')}>
@@ -223,8 +228,7 @@ const Dashboard: React.FC = () => {
                 Create Project
               </Button>
 
-              <Button variant="secondary" size="lg" onClick={() => navigate('/projects')}>
-                View Projects
+              <Button variant="secondary" size="lg" onClick={() => navigate('/test-runs')}>
               </Button>
 
               <Button
