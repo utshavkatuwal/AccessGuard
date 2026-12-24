@@ -398,6 +398,14 @@ async function main() {
   await nav(page, '/test-runs')
   await page.getByText(/Retest —/).first().waitFor({ timeout: 30_000 })
   await page.waitForFunction(
+    () => {
+      const row = [...document.querySelectorAll('tbody tr')].find((tr) =>
+        (tr.textContent ?? '').includes('Retest —')
+      )
+      return !!row && /(completed|failed)/i.test(row.textContent ?? '')
+    },
+    undefined,
+    { timeout: 180_000 }
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
