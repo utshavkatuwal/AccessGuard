@@ -1421,3 +1421,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     mockBac.requestRetest.mockResolvedValue(P5_RETEST)
     mockBac.listRetests.mockResolvedValue([P5_RETEST])
     const user = userEvent.setup()
+    renderPage(<Findings />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /view details for cross-tenant invoice read/i,
+      })
+    )
+    await user.click(await screen.findByRole('button', { name: /queue retest/i }))
