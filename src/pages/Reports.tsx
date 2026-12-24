@@ -320,10 +320,11 @@ const Reports: React.FC = () => {
     (!needsSingleRun || selectedRunIds.length === 1)
 
   const generate = async () => {
+    if (!effectiveProjectId || !selectionValid) return
     setCreating(true)
     try {
       const report = await guard(() =>
-        bacService.createReport(projectId, {
+        bacService.createReport(effectiveProjectId, {
           reportType,
           title: title.trim() || undefined,
           runIds: selectedRunIds,
@@ -390,11 +391,10 @@ const Reports: React.FC = () => {
   }
 
   const project = useMemo(
-    () => projects.find((p) => p.id === projectId) ?? null,
-    [projects, projectId]
+    () => projects.find((p) => p.id === effectiveProjectId) ?? null,
+    [projects, effectiveProjectId]
   )
 
-  const emptyHeadline = 'No reports generated.'
 
   const emptyDetail = useMemo(() => {
     if (projects.length === 0) {
