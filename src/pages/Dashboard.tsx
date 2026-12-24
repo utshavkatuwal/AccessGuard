@@ -168,6 +168,14 @@ const Dashboard: React.FC = () => {
 
   const headline = !summary
     ? projects.length > 0
+      ? 'Loading assessment metrics…'
+      : 'No scans have been run yet.'
+    : !hasRuns
+      ? 'No scans have been run yet.'
+      : totalFindings > 0
+        ? `${totalFindings} confirmed finding${totalFindings === 1 ? '' : 's'} across ${summary.totalRuns} assessment${summary.totalRuns === 1 ? '' : 's'}.`
+        : `No confirmed findings in ${summary.totalRuns} completed assessment${summary.totalRuns === 1 ? '' : 's'}.`
+
 
   return (
     <div className="space-y-8">
