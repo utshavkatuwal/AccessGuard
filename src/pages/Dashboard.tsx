@@ -160,6 +160,14 @@ const Dashboard: React.FC = () => {
 
   const activeProject = useMemo(
     () => projects.find((p) => p.id === effectiveMetricId) ?? null,
+    [projects, effectiveMetricId]
+  )
+
+  const hasRuns = (summary?.totalRuns ?? 0) > 0
+  const totalFindings = summary?.totalFindings ?? 0
+
+  const headline = !summary
+    ? projects.length > 0
 
   return (
     <div className="space-y-8">
