@@ -1189,3 +1189,11 @@ const P5_SUMMARY: AnalyticsSummary = {
     regressed: 0,
     successRate: 100,
   },
+  lastAssessmentAt: '2026-12-23T10:12:00.000Z',
+}
+
+const P5_COMPARISON: RunComparison = {
+  runA: {
+    id: 'run-baseline',
+    name: 'Baseline assessment',
+    status: 'completed',
