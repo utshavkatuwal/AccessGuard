@@ -199,6 +199,15 @@ function signInAs(user: User | null = TEST_USER) {
   mockBac.listRuns.mockResolvedValue({ items: [], total: 0 })
   mockBac.listFindings.mockResolvedValue({ items: [], total: 0 })
   mockBac.listReports.mockResolvedValue({ items: [], total: 0 })
+  mockBac.correlationCandidates.mockResolvedValue([])
+  mockBac.listFindingHistory.mockResolvedValue([])
+  mockBac.listRetests.mockResolvedValue([])
+  mockBac.analyticsSummary.mockResolvedValue({
+    hasAssessments: false,
+    totalRuns: 0,
+    totalFindings: 0,
+    bySeverity: {},
+    byType: {},
   mockBac.getCredential.mockResolvedValue({
     identityId: '',
     authType: 'bearer',
