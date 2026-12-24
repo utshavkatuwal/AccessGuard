@@ -269,14 +269,6 @@ const Findings: React.FC = () => {
       : (projects[0]?.id ?? '')
 
   useEffect(() => {
-    persistProject(projects[0].id)
-  }, [projects, projectId, persistProject])
-
-  const reload = useCallback(() => {
-    if (!projectId) {
-      setFindings([])
-      setStatus('ready')
-      return
     }
     setStatus('loading')
     guard(() => bacService.listFindings({ projectId, pageSize: 200 }))
