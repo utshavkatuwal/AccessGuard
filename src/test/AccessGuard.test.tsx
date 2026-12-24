@@ -1093,3 +1093,11 @@ const P5_REPORT: SecurityReport = {
   createdBy: 'u-1',
   createdAt: '2026-12-23T12:00:00.000Z',
   updatedAt: '2026-12-23T12:00:00.000Z',
+}
+
+const P5_REPORT_DETAIL: SecurityReportDetail = {
+  ...P5_REPORT,
+  snapshot: {
+    schemaVersion: '1.0',
+    summary: { total: 1, bySeverity: { high: 1 } },
+    findings: [
