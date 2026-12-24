@@ -461,6 +461,14 @@ const TestRuns: React.FC = () => {
                 </Select>
               </div>
               <Button
+                variant="primary"
+                size="md"
+                disabled={
+                  !compareRunA ||
+                  !compareRunB ||
+                  compareRunA === compareRunB ||
+                  compareBusy
+                }
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
