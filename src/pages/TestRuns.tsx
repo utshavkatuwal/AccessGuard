@@ -605,6 +605,14 @@ const TestRuns: React.FC = () => {
             )}
           </Card>
         </section>
+      ) : (
+        <Card
+          variant="titanium"
+          className="p-5 text-xs text-muted-foreground sm:p-6"
+        >
+          <h2 className="text-sm font-semibold text-foreground">
+            Compare Assessments
+          </h2>
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
