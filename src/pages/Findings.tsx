@@ -127,6 +127,15 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
 
   if (rows.length === 0 && reasons.length === 0) return null
   return (
+    <div className="space-y-2">
+      <h3 className="text-xs font-semibold text-foreground">Evidence</h3>
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-mono text-foreground">{value}</dd>
+          </div>
+        ))}
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
