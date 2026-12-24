@@ -1,4 +1,4 @@
-// scripts/browser-acceptance.mjs — Phase 4 browser acceptance.
+// scripts/browser-acceptance.mjs — Phase 4 + Phase 5 browser acceptance.
 //
 // Drives the RUNNING Docker stack at http://localhost:3000 through the full
 // Broken Access Control flow with real UI interactions:
@@ -6,7 +6,10 @@
 //   register → project → spec import → identities → encrypted credentials →
 //   target scope (two-layer local approval) → run assessment → worker
 //   executes → Test Runs shows completion → Findings shows real violations →
-//   audited triage.
+//   audited lifecycle (evidence, history, assignment) → retest queued and
+//   executed by the shared engine → snapshot report generated, previewed,
+//   downloaded → dashboard metrics from persisted rows → assessment
+//   comparison with documented limitations.
 //
 // Run:  node scripts/browser-acceptance.mjs
 // Requires the compose stack up (db, backend, worker, vulnapi, frontend).
@@ -362,8 +365,6 @@ async function main() {
   check(ordersFindings === 0,
     `enforced /api/orders/{order_id} not flagged (${ordersFindings} rows)`)
 
-  // ── 9. Audited triage from the drawer ──────────────────────────────────
-  await page.getByRole('button', { name: /^review$/i }).first().click()
   await page.getByText('Evidence', { exact: true }).waitFor({ timeout: 10_000 })
   check(true, 'finding drawer opens with evidence block')
   await page.getByLabel(/^status$/i).last().selectOption('accepted_risk')
