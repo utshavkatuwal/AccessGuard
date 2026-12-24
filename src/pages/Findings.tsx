@@ -152,6 +152,9 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
           </p>
         )}
     </div>
+  )
+}
+
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
@@ -219,16 +222,15 @@ const Findings: React.FC = () => {
   // the only valid assignment target (enforced server-side as well).
   const ownerId = user?.id ?? ''
 
-  const [status, setStatus] = useState<DataStatus>('loading')
-  const [error, setError] = useState<DataError | null>(null)
   const [projectId, setProjectId] = useState<string>(
     loadFindingPreferences().findingsProjectId ?? ''
   )
-  const [findings, setFindings] = useState<Finding[]>([])
   const [statusFilter, setStatusFilter] = useState<FindingStatus | ''>('')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+
+  // Loaded data is keyed by the project it belongs to, so switching projects
 
   // Drawer sub-state (Phase 5 workflow)
   const [history, setHistory] = useState<FindingHistoryEvent[]>([])
