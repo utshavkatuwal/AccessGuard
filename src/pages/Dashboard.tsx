@@ -444,6 +444,14 @@ const Dashboard: React.FC = () => {
                         key={run.id}
                         className="flex items-center justify-between gap-2 text-xs"
                       >
+                        <span className="min-w-0 truncate font-medium text-foreground">
+                          {run.name}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                          {run.casesCompleted}/{run.casesTotal} · {run.status}
+                        </span>
+                      </li>
+                    ))}
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
