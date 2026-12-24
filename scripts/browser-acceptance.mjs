@@ -438,6 +438,14 @@ async function main() {
   await page.getByRole('button', { name: /generate report/i }).click()
   await page.getByText(/report generated/i).first().waitFor({ timeout: 60_000 })
   check(true, 'report generated in PDF, HTML, and JSON from the snapshot')
+
+  const downloadPromise = page.waitForEvent('download')
+  await page
+    .getByRole('button', { name: /download json for/i })
+    .first()
+    .click()
+  const download = await downloadPromise
+  check(
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
