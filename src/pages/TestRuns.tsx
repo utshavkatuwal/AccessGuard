@@ -477,6 +477,14 @@ const TestRuns: React.FC = () => {
 
             {compareRunA && compareRunA === compareRunB && (
               <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                Pick two different runs to compare.
+              </p>
+            )}
+            {compareError && (
+              <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+                {compareError}
+              </p>
+            )}
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
