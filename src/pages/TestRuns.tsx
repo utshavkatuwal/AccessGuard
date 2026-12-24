@@ -429,6 +429,14 @@ const TestRuns: React.FC = () => {
               <div className="sm:flex-1">
                 <Select
                   label="Baseline (A)"
+                  value={compareRunA}
+                  onChange={(event) => {
+                    setCompareRunA(event.target.value)
+                    setComparison(null)
+                  }}
+                >
+                  <option value="">Select a completed run…</option>
+                  {completedRuns.map((run) => (
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
