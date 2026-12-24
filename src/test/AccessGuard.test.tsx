@@ -1477,3 +1477,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     expect(screen.getByText('Baseline assessment')).toBeInTheDocument()
     expect(screen.getByText('Last assessment')).toBeInTheDocument()
   })
+
+  it('compares two completed assessments with explicit limitations', async () => {
+    mockBac.runComparison.mockResolvedValue(P5_COMPARISON)
+    const user = userEvent.setup()
+    renderPage(<TestRuns />)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Compare Assessments' })
