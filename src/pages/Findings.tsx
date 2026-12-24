@@ -334,6 +334,14 @@ const Findings: React.FC = () => {
     }
   }, [effectiveProjectId, reloadToken, guard])
 
+  const correlations =
+    correlationData && correlationData.projectId === effectiveProjectId
+      ? correlationData.items
+      : []
+
+  // Reset the drawer's drafts when a different finding is opened (event
+  // handler, not an effect), then load its history and retests.
+  const openFinding = useCallback((finding: Finding) => {
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
