@@ -229,19 +229,17 @@ const Dashboard: React.FC = () => {
               </Button>
 
               <Button variant="secondary" size="lg" onClick={() => navigate('/test-runs')}>
+                View Test Runs
               </Button>
 
               <Button
                 variant="ghost"
                 size="lg"
-                disabled
-                title="OpenAPI / Swagger import ships with the scanner service"
+                onClick={() => navigate('/endpoints')}
+                title="Import an OpenAPI specification on the Endpoints page"
               >
                 <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Import API Specification</span>
-                <span className="shrink-0 rounded border border-border-muted bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                  Unavailable
-                </span>
               </Button>
             </div>
           </div>
