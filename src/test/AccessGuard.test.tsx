@@ -1005,3 +1005,11 @@ const P5_RUN: TestRun = {
     targetBaseUrl: 'https://demo.invalid',
     modificationTesting: false,
   },
+  casesTotal: 8,
+  casesCompleted: 8,
+  counts: {
+    allowed: 4,
+    denied: 4,
+    confirmed: 2,
+    potential: 1,
+    inconclusive: 0,
