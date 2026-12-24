@@ -1157,3 +1157,11 @@ const P5_CORRELATION: CorrelationCandidate = {
   comparedAttributes: {
     category: { matched: true },
     endpointMethod: { matched: true },
+  },
+}
+
+const P5_SUMMARY: AnalyticsSummary = {
+  hasAssessments: true,
+  totalRuns: 1,
+  totalFindings: 2,
+  bySeverity: { critical: 1, high: 1 },
