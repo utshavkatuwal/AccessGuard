@@ -597,6 +597,14 @@ const TestRuns: React.FC = () => {
                         >
                           {item}
                         </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        </section>
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
