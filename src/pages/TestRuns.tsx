@@ -549,6 +549,14 @@ const TestRuns: React.FC = () => {
                           {items.map((finding) => (
                             <li
                               key={finding.id}
+                              className="truncate text-[11px] text-muted-foreground"
+                              title={`${finding.method} ${finding.path}`}
+                            >
+                              {finding.title} · {finding.method} {finding.path}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
