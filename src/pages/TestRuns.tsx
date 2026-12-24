@@ -95,6 +95,7 @@ const TestRuns: React.FC = () => {
           run.status === 'completed' || run.status === 'completed_with_errors'
       ),
     [runs]
+  )
 
   const activeRuns = useMemo(
     () => runs.filter((run) => bacService.isActiveRun(run.status)),
@@ -173,6 +174,14 @@ const TestRuns: React.FC = () => {
         err instanceof Error ? err.message : 'Could not cancel the run.',
         'error'
       )
+    }
+  }
+
+  const runComparison = async () => {
+    if (!compareRunA || !compareRunB) return
+    const base = runs.find((run) => run.id === compareRunA)
+    if (!base) return
+    setCompareBusy(true)
     }
   }
 
