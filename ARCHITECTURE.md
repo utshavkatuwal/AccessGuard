@@ -673,6 +673,14 @@ sections (cover → appendix) are fixed; unavailable context is labelled
 
 ### Redaction & export safety
 
+`services/snapshot.py` redacts before anything is written to disk or
+response: sensitive keys (`password`, `token`, `secret`, `cookie`, `set-cookie`,
+`authorization`, `client_secret`, `api_key`, …), `Bearer …` headers,
+inline credential assignments, JWT-shaped strings, and fixture tokens
+(`tok-*`). Secrets are never logged. Artifacts are written to the named
+Docker volume `reportdata` (`/app/data/reports`) — never a public static
+directory — and served only through the authenticated download endpoint
+(`GET /projects/{id}/reports/{rid}/download?format=…`, owner-scoped 404s,
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
