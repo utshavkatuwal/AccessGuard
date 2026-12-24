@@ -144,6 +144,14 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
           ))}
         </ul>
       )}
+      {typeof evidence.owner_subject === 'string' &&
+        evidence.owner_subject !== '' && (
+          <p className="text-[11px] text-muted-foreground">
+            Resource owner (masked):{' '}
+            <span className="font-mono">{evidence.owner_subject}</span>
+          </p>
+        )}
+    </div>
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
