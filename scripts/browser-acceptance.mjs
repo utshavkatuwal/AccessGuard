@@ -372,10 +372,15 @@ async function main() {
 
   await page.getByLabel('Next status').selectOption('accepted_risk')
   await page
-    .getByText(/finding status updated/i)
+    .getByLabel('Transition note (optional)')
+    .fill('Reviewed during acceptance — fixture behavior.')
+  await page.getByRole('button', { name: /^apply$/i }).click()
+  await page
+    .getByText(/Status updated to Accepted risk/)
     .first()
     .waitFor({ timeout: 10_000 })
-  check(true, 'triage saved with audit confirmation')
+  check(true, 'status transition saved with an audit confirmation')
+  await page.getByText(/Open → Accepted risk/).first().waitFor({
 
   // ── 10. Clean console ──────────────────────────────────────────────────
   check(consoleErrors.length === 0,
