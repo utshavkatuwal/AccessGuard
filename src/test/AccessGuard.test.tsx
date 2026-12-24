@@ -1293,3 +1293,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     expect(mockBac.createReport).not.toHaveBeenCalled()
   })
 
+  it('previews the immutable snapshot a report was rendered from', async () => {
+    mockBac.getReport.mockResolvedValue(P5_REPORT_DETAIL)
+    const user = userEvent.setup()
+    renderPage(<Reports />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /preview baseline authorization report/i,
