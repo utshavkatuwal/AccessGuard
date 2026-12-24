@@ -705,6 +705,14 @@ Nothing is ever auto-merged: a human must call the decision endpoint
 compared attributes. Merged findings keep all of their evidence and run
 references; only `duplicate_of` points at the canonical row.
 
+### Retesting (shared Phase 4 engine)
+
+`POST /findings/{id}/retest` validates the target is still authorized and
+enqueues a normal Phase 4 run scoped to the finding's endpoint, reusing the
+original run's `config_snapshot` (identities, policies, modification flag).
+The worker executes it through the existing queue — **no second engine**.
+When the run finishes, `retest.finalize_for_run` computes the outcome from
+persisted facts (violation re-observed with passing controls? endpoint cases
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
