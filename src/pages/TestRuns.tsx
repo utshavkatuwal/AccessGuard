@@ -541,6 +541,14 @@ const TestRuns: React.FC = () => {
                         <Badge variant={tone}>{items.length}</Badge>
                       </div>
                       {items.length === 0 ? (
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          None recorded.
+                        </p>
+                      ) : (
+                        <ul className="mt-1.5 space-y-1">
+                          {items.map((finding) => (
+                            <li
+                              key={finding.id}
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
