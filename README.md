@@ -215,6 +215,11 @@ docker compose up -d --build         # rebuild what changed, then start
 > and session. Use plain `docker compose down`; use `-v` only when you
 > deliberately intend to destroy the database.
 
+Generated report artifacts (Phase 5 PDF/HTML/JSON) are written by the backend
+into the `reportdata` volume mounted at `/app/data` — a named volume, never a
+public directory, and never committed. Downloads always go through the
+authenticated `GET …/reports/{id}/download` endpoint.
+
 ### Database, migrations, and shell
 
 ```bash
@@ -248,8 +253,8 @@ Tests run on the host (they need no containers) and use their own databases,
 never the Docker volume:
 
 ```bash
-npm test                                             # frontend — 36 tests
-cd backend && uv run pytest                          # backend  — 196 tests
+npm test                                             # frontend — 48 tests
+cd backend && uv run pytest                          # backend  — 249 tests
 npm run test:e2e                                     # e2e      —  3 tests
 npm run lint && npm run typecheck                    # lint + types
 
