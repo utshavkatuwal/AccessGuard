@@ -647,6 +647,7 @@ describe('workspace views and local state', () => {
     expect(await screen.findByText(/no confirmed findings/i)).toBeInTheDocument()
 
     renderPage(<Reports />)
+    expect(await screen.findByText(/no projects yet\./i)).toBeInTheDocument()
   })
 
   it('switches and persists the theme from the public chrome', async () => {
@@ -988,3 +989,11 @@ describe('endpoint inventory against the API', () => {
     expect(await screen.findByText('12')).toBeInTheDocument()
   })
 })
+
+// ── Reporting & remediation workflow (Phase 5) ─────────────────────────────
+// Reports render from an immutable snapshot of persisted records; findings
+// carry an audited lifecycle; comparisons and analytics are computed from
+// real rows. Every mock below mirrors the API contract exactly.
+
+const P5_RUN: TestRun = {
+  id: 'run-baseline',
