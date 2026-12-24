@@ -681,6 +681,14 @@ inline credential assignments, JWT-shaped strings, and fixture tokens
 Docker volume `reportdata` (`/app/data/reports`) — never a public static
 directory — and served only through the authenticated download endpoint
 (`GET /projects/{id}/reports/{rid}/download?format=…`, owner-scoped 404s,
+size-capped).
+
+### Finding lifecycle & severity
+
+Statuses: `open → confirmed → in_remediation → resolved`, plus
+`accepted_risk` and `false_positive`. Every transition writes
+`finding_status_history` (previous/new status, actor, timestamp, optional
+note) **and** an audit event; transitions never rewrite execution evidence.
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
