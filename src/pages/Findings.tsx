@@ -377,6 +377,14 @@ const Findings: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFinding?.id])
 
+  /** Keeps the loaded list in sync after a workflow edit. */
+  const replaceLoadedFinding = useCallback(
+    (updated: Finding) => {
+      setFindingsData((prev) =>
+        prev && prev.projectId === effectiveProjectId
+          ? {
+              ...prev,
+
   const filteredFindings = useMemo(() => {
     const term = searchTerm.trim().toLowerCase()
     return findings.filter((finding) => {
