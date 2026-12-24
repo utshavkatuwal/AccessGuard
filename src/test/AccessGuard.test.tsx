@@ -1397,3 +1397,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       detail: { note: 'waiting on backend' },
       createdAt: '2026-12-23T14:00:00.000Z',
     })
+    const user = userEvent.setup()
+    renderPage(<Findings />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /view details for cross-tenant invoice read/i,
+      })
+    )
