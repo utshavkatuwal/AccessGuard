@@ -293,7 +293,13 @@ const Reports: React.FC = () => {
     }
   }, [effectiveProjectId, reloadToken, guard])
 
-  }, [reload, reloadToken])
+  const activeList =
+    listData && listData.projectId === effectiveProjectId ? listData : null
+  const activeError =
+    listError && listError.projectId === effectiveProjectId
+      ? listError.error
+      : null
+  const status: DataStatus = activeError
 
   const toggleRun = (runId: string) => {
     setSelectedRunIds((ids) =>
