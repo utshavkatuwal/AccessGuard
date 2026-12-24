@@ -1413,3 +1413,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     await user.click(screen.getByRole('button', { name: /record note/i }))
     expect(mockBac.addFindingNote).toHaveBeenCalledWith(
       'f-1',
+      'waiting on backend'
+    )
+  })
+
+  it('queues a retest through the shared engine and lists its outcome', async () => {
+    mockBac.requestRetest.mockResolvedValue(P5_RETEST)
+    mockBac.listRetests.mockResolvedValue([P5_RETEST])
+    const user = userEvent.setup()
