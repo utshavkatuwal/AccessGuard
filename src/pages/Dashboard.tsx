@@ -176,6 +176,14 @@ const Dashboard: React.FC = () => {
         ? `${totalFindings} confirmed finding${totalFindings === 1 ? '' : 's'} across ${summary.totalRuns} assessment${summary.totalRuns === 1 ? '' : 's'}.`
         : `No confirmed findings in ${summary.totalRuns} completed assessment${summary.totalRuns === 1 ? '' : 's'}.`
 
+  const subhead = !summary
+    ? projects.length > 0
+      ? 'Fetching persisted run and finding counts from the server.'
+      : 'Create a project and configure an authorized target to begin assessing application access controls.'
+    : !hasRuns
+      ? 'Create a project and run an authorized assessment — this workspace only reports what the engine actually observed.'
+      : totalFindings === 0
+        ? 'Zero confirmed findings within the tested scope is not a statement that the application is secure; see the report limitations for coverage details.'
 
   return (
     <div className="space-y-8">
