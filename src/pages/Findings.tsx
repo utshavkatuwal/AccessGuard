@@ -877,6 +877,7 @@ const Findings: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => openFinding(finding)}
                             aria-label={`View details for ${finding.title}`}
                           >
                             <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -923,7 +924,10 @@ const Findings: React.FC = () => {
                   {STATUS_LABELS[selectedFinding.status]}
                 </Badge>
                 <Badge variant="neutral">{selectedFinding.confidence}</Badge>
-                <Badge variant="slate">{selectedFinding.findingType}</Badge>
+                <Badge variant="slate">
+                  {typeLabel[selectedFinding.findingType] ??
+                    selectedFinding.findingType}
+                </Badge>
               </div>
 
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -957,6 +961,8 @@ const Findings: React.FC = () => {
                   </dd>
                 </div>
               </dl>
+
+              <EvidenceBlock evidence={selectedFinding.evidence} />
             </section>
 
             {/* Status transition */}
