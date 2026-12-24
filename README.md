@@ -6,7 +6,7 @@ AccessGuard is a web application security testing platform designed to discover
 API endpoints and identify Broken Access Control vulnerabilities (IDOR/BOLA,
 horizontal and vertical privilege escalation).
 
-## Current status — Phase 4 (authorization assessment)
+## Current status — Phase 5 (reporting & intelligence)
 
 This build ships a real FastAPI + PostgreSQL backend and a React frontend wired
 to it:
@@ -36,6 +36,13 @@ to it:
 - **Honest UI** — no mock auth, no seeded demo records, distinct loading /
   empty / error / unauthorized states, and a meaningful error when the backend
   is unreachable. Test Runs and Findings show real backend data.
+- **Reports (Phase 5)** — generate a full assessment, vulnerability,
+  executive-summary, remediation, or test-run report as **PDF, HTML, and
+  JSON** from an immutable, redacted snapshot of persisted records. Downloads
+  go through an authenticated, owner-scoped endpoint (never a public
+  directory); passwords, tokens, cookies, and secrets are redacted before
+  anything is written to disk.
+- **Remediation workflow (Phase 5)** — audited status lifecycle
 
 **Not in this build (later phases):** crawling, internet scanning, brute
 force/spraying, exploit chaining, destructive or DoS methods, automated
