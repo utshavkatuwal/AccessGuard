@@ -1197,3 +1197,11 @@ const P5_COMPARISON: RunComparison = {
     id: 'run-baseline',
     name: 'Baseline assessment',
     status: 'completed',
+    finishedAt: '2026-12-23T10:12:00.000Z',
+    casesTotal: 8,
+    findingsTotal: 1,
+    endpointsCovered: 3,
+  },
+  runB: {
+    id: 'run-followup',
+    name: 'Follow-up assessment',
