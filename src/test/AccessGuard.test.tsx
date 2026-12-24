@@ -1461,3 +1461,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
         duplicateId: 'f-2',
         decision: 'merge',
       })
+    )
+  })
+
+  it('shows persisted assessment metrics with honest severity and retest data', async () => {
+    mockBac.analyticsSummary.mockResolvedValue(P5_SUMMARY)
+    renderPage(<Dashboard />)
+
+    expect(
