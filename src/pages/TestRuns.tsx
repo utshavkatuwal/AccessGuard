@@ -493,6 +493,14 @@ const TestRuns: React.FC = () => {
                   <div>
                     <dt className="text-muted-foreground">Baseline findings</dt>
                     <dd className="mt-0.5 font-mono tabular-nums text-foreground">
+                      {comparison.runA.findingsTotal} ·{' '}
+                      {comparison.runA.endpointsCovered} endpoints
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Follow-up findings</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-foreground">
+                      {comparison.runB.findingsTotal} ·{' '}
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
