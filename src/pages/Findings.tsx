@@ -342,6 +342,14 @@ const Findings: React.FC = () => {
   // Reset the drawer's drafts when a different finding is opened (event
   // handler, not an effect), then load its history and retests.
   const openFinding = useCallback((finding: Finding) => {
+    setNextStatus('')
+    setStatusNote('')
+    setNoteText('')
+    setBusinessImpact(finding.businessImpact ?? '')
+    setOverrideSeverity('')
+    setOverrideJustification('')
+    setHistory([])
+    setRetests([])
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
