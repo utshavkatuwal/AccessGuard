@@ -565,6 +565,14 @@ const TestRuns: React.FC = () => {
                   <div className="rounded-md border border-border-muted bg-muted/30 px-3 py-2.5">
                     <span className="text-xs font-semibold text-foreground">
                       Severity changes ({comparison.severityChanged.length})
+                    </span>
+                    <ul className="mt-1.5 space-y-1">
+                      {comparison.severityChanged.map((entry) => (
+                        <li
+                          key={entry.finding.id}
+                          className="text-[11px] text-muted-foreground"
+                        >
+                          {entry.finding.title}:{' '}
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
