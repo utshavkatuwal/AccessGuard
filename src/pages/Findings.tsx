@@ -118,6 +118,15 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
   if (
     Array.isArray(comparison.sensitive_fields) &&
     (comparison.sensitive_fields as string[]).length > 0
+  ) {
+    rows.push([
+      'Sensitive fields exposed',
+      (comparison.sensitive_fields as string[]).join(', '),
+    ])
+  }
+
+  if (rows.length === 0 && reasons.length === 0) return null
+  return (
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
