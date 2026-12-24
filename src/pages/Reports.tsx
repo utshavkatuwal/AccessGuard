@@ -236,6 +236,14 @@ const Reports: React.FC = () => {
       id: string
       name: string
       status: string
+      finishedAt: string | null
+    }>
+  } | null>(null)
+  const [listError, setListError] = useState<{
+    projectId: string
+    error: DataError
+  } | null>(null)
+
   useEffect(() => {
     if (!projectId && projects.length > 0) {
       setProjectId(projects[0].id)
