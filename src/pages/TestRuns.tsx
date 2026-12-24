@@ -517,6 +517,14 @@ const TestRuns: React.FC = () => {
                         ? `${comparison.configDifferences.length} difference(s)`
                         : 'identical'}
                     </dd>
+                  </div>
+                </dl>
+
+                {/* Classification buckets */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      ['New in B', comparison.newFindings, 'red'],
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
