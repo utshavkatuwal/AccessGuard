@@ -1429,3 +1429,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       })
     )
     await user.click(await screen.findByRole('button', { name: /queue retest/i }))
+
+    expect(mockBac.requestRetest).toHaveBeenCalledWith('f-1')
+    expect(await screen.findByText('fixed')).toBeInTheDocument()
+    expect(
+      screen.getByText(/reuses the authorized engine scoped/i)
+    ).toBeInTheDocument()
+  })
+
