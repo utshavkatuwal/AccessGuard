@@ -769,6 +769,12 @@ bound artifact size via config.
 ### Out of scope (enforced by design)
 
 AI-generated conclusions, auto-exploitation, unrestricted scanning, external
+threat-intel feeds, public report sharing, billing, cloud deployment, and
+third-party integrations.
+
+---
+
+## 9. Local Development Workflow
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
@@ -814,7 +820,7 @@ Environment variables (all secrets live in gitignored `.env` files):
 
 ---
 
-## 9. Future Scanner Architecture
+## 10. Future Scanner Architecture
 
 The Phase 2 statement — **no outbound requests to any target** — still holds
 for discovery; Phase 4 added the first controlled outbound path through the
