@@ -404,6 +404,14 @@ const Dashboard: React.FC = () => {
                       [
                         ['Fixed', summary.retest.fixed],
                         ['Still present', summary.retest.stillPresent],
+                        ['Regressed', summary.retest.regressed],
+                        ['Inconclusive', summary.retest.inconclusive],
+                      ] as const
+                    ).map(([label, count]) => (
+                      <div
+                        key={label}
+                        className="flex items-center justify-between"
+                      >
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
