@@ -388,6 +388,14 @@ const Dashboard: React.FC = () => {
                 ) : summary.retest.total === 0 ? (
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     No retests have been finalized yet. Queue one from a
+                    finding's detail drawer to revalidate a fix.
+                  </p>
+                ) : (
+                  <dl className="space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <dt className="text-muted-foreground">Success rate</dt>
+                      <dd className="font-mono tabular-nums text-foreground">
+                        {summary.retest.successRate === null
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
