@@ -575,6 +575,7 @@ const Findings: React.FC = () => {
     try {
       await guard(() =>
         bacService.decideCorrelation({
+          projectId: effectiveProjectId,
           canonicalId: candidate.canonicalFinding.id,
           duplicateId: candidate.duplicateFinding.id,
           decision,
@@ -830,13 +831,13 @@ const Findings: React.FC = () => {
                         <button
                           type="button"
                           className="block w-full truncate text-left font-medium text-foreground hover:text-accent-emerald-text"
-                          onClick={() => setSelectedFinding(finding)}
+                          onClick={() => openFinding(finding)}
                         >
                           {finding.title}
                         </button>
                         <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {finding.findingType} · {finding.resourceClass}{' '}
-                          {finding.resourceIdentifier}
+                          {typeLabel[finding.findingType] ?? finding.findingType} ·{' '}
+                          {finding.resourceClass} {finding.resourceIdentifier}
                           {finding.duplicateOf && ' · merged duplicate'}
                         </p>
                       </td>
@@ -876,7 +877,6 @@ const Findings: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setSelectedFinding(finding)}
                             aria-label={`View details for ${finding.title}`}
                           >
                             <Search className="h-3.5 w-3.5" aria-hidden="true" />
