@@ -365,11 +365,12 @@ async function main() {
   check(ordersFindings === 0,
     `enforced /api/orders/{order_id} not flagged (${ordersFindings} rows)`)
 
+  // ── 9. Audited lifecycle from the drawer: evidence → transition ────────
+  await page.getByRole('button', { name: /view details for/i }).first().click()
   await page.getByText('Evidence', { exact: true }).waitFor({ timeout: 10_000 })
-  check(true, 'finding drawer opens with evidence block')
-  await page.getByLabel(/^status$/i).last().selectOption('accepted_risk')
-  await page.getByLabel(/triage note/i).fill('Reviewed during Phase 4 acceptance — fixture behavior.')
-  await page.getByRole('button', { name: /save triage decision/i }).click()
+  check(true, 'finding drawer opens with the persisted evidence block')
+
+  await page.getByLabel('Next status').selectOption('accepted_risk')
   await page
     .getByText(/finding status updated/i)
     .first()
