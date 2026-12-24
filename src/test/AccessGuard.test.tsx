@@ -1341,3 +1341,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
         name: /view details for cross-tenant invoice read/i,
       })
     )
+    await user.selectOptions(screen.getByLabelText(/next status/i), 'resolved')
+    await user.click(screen.getByRole('button', { name: /^apply$/i }))
+
+    expect(mockBac.updateFindingStatus).toHaveBeenCalledWith(
+      'f-1',
+      'resolved',
+      ''
+    )
