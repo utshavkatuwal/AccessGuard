@@ -1309,3 +1309,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     expect(
       screen.getByText(/cross-tenant invoice read/i)
     ).toBeInTheDocument()
+    expect(
+      screen.getByText(/coverage reflects only the endpoints/i)
+    ).toBeInTheDocument()
+    // Documented snapshot metadata, not live data.
+    expect(screen.getByText('Schema version')).toBeInTheDocument()
+    expect(screen.getByText('1.0')).toBeInTheDocument()
+  })
+
