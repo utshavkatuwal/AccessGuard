@@ -1101,3 +1101,11 @@ const P5_REPORT_DETAIL: SecurityReportDetail = {
     schemaVersion: '1.0',
     summary: { total: 1, bySeverity: { high: 1 } },
     findings: [
+      {
+        id: 'f-1',
+        title: 'Cross-tenant invoice read',
+        severity: 'high',
+        status: 'in_remediation',
+        method: 'GET',
+        path: '/api/invoices/{id}',
+      },
