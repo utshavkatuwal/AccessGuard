@@ -184,6 +184,7 @@ const Dashboard: React.FC = () => {
       ? 'Create a project and run an authorized assessment — this workspace only reports what the engine actually observed.'
       : totalFindings === 0
         ? 'Zero confirmed findings within the tested scope is not a statement that the application is secure; see the report limitations for coverage details.'
+        : 'Counts come from persisted findings and run records; severity reflects the effective value after any recorded override.'
 
   return (
     <div className="space-y-8">
@@ -208,14 +209,13 @@ const Dashboard: React.FC = () => {
             </span>
 
             <h2 className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
-              No scans have been run yet.
+              {headline}
             </h2>
 
             <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Create a project and configure an authorized target to begin assessing
-              application access controls. Automated discovery and authorization execution
-              will appear here once the scanner service ships.
+              {subhead}
             </p>
+
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <Button variant="primary" size="lg" onClick={() => navigate('/projects')}>
