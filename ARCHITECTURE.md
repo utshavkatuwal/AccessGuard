@@ -745,6 +745,14 @@ POST   /findings/{id}/notes                      workflow note
 GET    /findings/{id}/history                    status/assignment/override log
 POST   /findings/{id}/retest                     queue scoped retest run
 GET    /findings/{id}/retests                    retest outcomes
+GET    /findings/correlations                    duplicate suggestions
+POST   /findings/correlations/decision           merge / keep separate
+GET    /projects/{id}/analytics/summary|trends|comparison
+```
+
+### Data model (migration `0004_reporting`, additive-only)
+
+New tables: `security_reports`, `report_finding_snapshots`,
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
