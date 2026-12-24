@@ -30,6 +30,11 @@ COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic
 COPY backend/app ./app
 
+# Report artifacts (PDF/HTML/JSON snapshots) are written here at runtime by
+# the non-root user. compose mounts the named volume `reportdata` here so
+# generated reports survive container recreation.
+RUN mkdir -p /app/data/reports && chown -R app:app /app/data
+
 # Make the virtualenv's binaries (alembic, uvicorn, python) the default.
 ENV PATH="/app/.venv/bin:$PATH"
 
