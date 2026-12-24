@@ -773,7 +773,7 @@ def test_correlation_reject_leaves_findings_separate(client, db):
     a = _seed_finding(db, project["id"], path="/api/orders/7")
     b = _seed_finding(db, project["id"], path="/api/orders/7")
     decision = client.post(
-        f"/api/v1/findings/correlations/decision?project_id={project['id']}",
+        f"/api/v1/findings/correlations/decision?projectId={project['id']}",
         json={"canonicalId": str(a.id), "duplicateId": str(b.id),
               "decision": "reject", "note": "different tenants"},
     )
@@ -786,7 +786,7 @@ def test_correlation_reject_leaves_findings_separate(client, db):
     assert dup.duplicate_of is None
     # Rejected pair is not suggested again.
     assert client.get(
-        f"/api/v1/findings/correlations?project_id={project['id']}"
+        f"/api/v1/findings/correlations?projectId={project['id']}"
     ).json() == []
 
 
@@ -794,7 +794,7 @@ def test_correlation_self_merge_is_rejected(client, db):
     project = _setup(client)
     a = _seed_finding(db, project["id"])
     resp = client.post(
-        f"/api/v1/findings/correlations/decision?project_id={project['id']}",
+        f"/api/v1/findings/correlations/decision?projectId={project['id']}",
         json={"canonicalId": str(a.id), "duplicateId": str(a.id),
               "decision": "merge"},
     )
@@ -807,7 +807,7 @@ def test_correlation_foreign_project_is_404(client, db):
     _seed_finding(db, project["id"], path="/api/orders/7")
     with _second_user() as second:
         resp = second.get(
-            f"/api/v1/findings/correlations?project_id={project['id']}"
+            f"/api/v1/findings/correlations?projectId={project['id']}"
         )
         assert resp.status_code == 404
 
@@ -870,7 +870,7 @@ def test_retest_of_merged_finding_is_refused(client, db):
     a = _seed_finding(db, project["id"], endpoint_id=endpoint.id)
     b = _seed_finding(db, project["id"], endpoint_id=endpoint.id)
     client.post(
-        f"/api/v1/findings/correlations/decision?project_id={project['id']}",
+        f"/api/v1/findings/correlations/decision?projectId={project['id']}",
         json={"canonicalId": str(a.id), "duplicateId": str(b.id),
               "decision": "merge"},
     )
