@@ -262,9 +262,13 @@ const Findings: React.FC = () => {
   }, [])
 
   // Stored preference when it still exists, otherwise the first owned
+  // project — derived during render instead of via an effect.
+  const effectiveProjectId =
+    projectId && projects.some((p) => p.id === projectId)
+      ? projectId
+      : (projects[0]?.id ?? '')
+
   useEffect(() => {
-    if (projects.length === 0) return
-    if (projectId && projects.some((p) => p.id === projectId)) return
     persistProject(projects[0].id)
   }, [projects, projectId, persistProject])
 
