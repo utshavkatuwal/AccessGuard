@@ -420,6 +420,14 @@ const Dashboard: React.FC = () => {
                     ))}
                   </dl>
                 )}
+              </div>
+            </Card>
+
+            {/* Recent runs */}
+            <Card className="p-5">
+              <h3 className="text-[13px] font-semibold text-foreground">
+                Recent assessments
+              </h3>
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
