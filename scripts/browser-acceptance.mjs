@@ -478,6 +478,14 @@ async function main() {
   await page.getByText('Comparison limitations').waitFor({ timeout: 10_000 })
   check(true, 'comparison classifies findings and documents limitations')
 
+  // ── 15. Clean console ──────────────────────────────────────────────────
+  if (consoleErrors.length > 0) {
+    console.log(
+      'failing API calls:',
+      apiLog.filter((line) => / → [45]\d\d/.test(line))
+    )
+    console.log('console errors:', consoleErrors.slice(0, 5))
+  }
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
