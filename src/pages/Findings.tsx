@@ -136,6 +136,14 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
             <dd className="font-mono text-foreground">{value}</dd>
           </div>
         ))}
+      </dl>
+      {reasons.length > 0 && (
+        <ul className="list-inside list-disc space-y-0.5 text-[11px] text-muted-foreground">
+          {reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      )}
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
