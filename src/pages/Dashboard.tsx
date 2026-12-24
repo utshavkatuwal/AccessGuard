@@ -128,6 +128,14 @@ const Dashboard: React.FC = () => {
       : (projects[0]?.id ?? '')
 
   useEffect(() => {
+    if (!effectiveMetricId) return
+    let cancelled = false
+    guard(() => bacService.analyticsSummary(effectiveMetricId))
+      .then((result) => {
+        if (cancelled) return
+        setSummaryData({ projectId: effectiveMetricId, data: result })
+        setSummaryErrorData(null)
+      })
 
   return (
     <div className="space-y-8">
