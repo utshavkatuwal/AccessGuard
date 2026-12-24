@@ -1389,3 +1389,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     mockBac.addFindingNote.mockResolvedValue({
       id: 'h-2',
       findingId: 'f-1',
+      eventType: 'note',
+      previousStatus: null,
+      newStatus: null,
+      userId: 'u-1',
+      username: 'alice',
+      detail: { note: 'waiting on backend' },
+      createdAt: '2026-12-23T14:00:00.000Z',
+    })
