@@ -287,12 +287,12 @@ const Reports: React.FC = () => {
                 : 'Could not load reports from the server.',
           },
         })
-        setStatus('error')
       })
-  }, [projectId, guard])
+    return () => {
+      cancelled = true
+    }
+  }, [effectiveProjectId, reloadToken, guard])
 
-  useEffect(() => {
-    reload()
   }, [reload, reloadToken])
 
   const toggleRun = (runId: string) => {
