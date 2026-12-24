@@ -761,6 +761,14 @@ Added columns on `findings`: `assigned_to`, `business_impact`,
 ### Docker
 
 `compose.yaml` mounts the named volume `reportdata:/app/data` on the backend
+(report artifacts survive recreation; `docker compose down -v` is never run).
+The backend image creates `/app/data/reports` owned by the non-root `app`
+user. `report_storage_dir`, `report_max_findings`, and `report_max_runs`
+bound artifact size via config.
+
+### Out of scope (enforced by design)
+
+AI-generated conclusions, auto-exploitation, unrestricted scanning, external
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
