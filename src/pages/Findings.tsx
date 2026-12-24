@@ -326,6 +326,14 @@ const Findings: React.FC = () => {
         })
       })
       .catch(() => {
+        if (cancelled) return
+        setCorrelationData({ projectId: effectiveProjectId, items: [] })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [effectiveProjectId, reloadToken, guard])
+
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
