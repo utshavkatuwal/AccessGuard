@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Download,
@@ -60,6 +60,13 @@ const statusVariant = (
 }
 
 /** Severity chips from the immutable snapshot — real counts only. */
+interface SnapshotRunView {
+  id: string
+  name: string
+  status: string
+}
+interface SnapshotFindingView {
+  id: string
 const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
   detail,
 }) => {
