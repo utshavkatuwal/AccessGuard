@@ -87,6 +87,10 @@ const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
   const snapshot = detail.snapshot as ReportSnapshot
   const summary = snapshot.summary ?? {}
   const bySeverity = summary.bySeverity ?? {}
+  const total = summary.total ?? 0
+  const findings = snapshot.findings ?? []
+  const assessments = snapshot.assessments ?? []
+  const limitations = snapshot.limitations ?? []
   const severityOrder = ['critical', 'high', 'medium', 'low', 'informational', 'unrated']
 
   return (
@@ -118,7 +122,7 @@ const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
         <h3 className="text-xs font-semibold text-foreground">
           Severity distribution
         </h3>
-        {summary.total > 0 ? (
+        {total > 0 ? (
           <ul className="mt-2 space-y-1.5">
             {severityOrder
               .filter((sev) => (bySeverity[sev] ?? 0) > 0)
@@ -132,7 +136,7 @@ const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
                       className="block h-full rounded-full bg-accent-emerald"
                       style={{
                         width: `${Math.round(
-                          ((bySeverity[sev] ?? 0) / (summary.total || 1)) * 100
+                          ((bySeverity[sev] ?? 0) / (total || 1)) * 100
                         )}%`,
                       }}
                     />
@@ -156,7 +160,6 @@ const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
           Included assessments
         </h3>
         <ul className="mt-1.5 space-y-1 text-xs text-muted-foreground">
-          {assessments.map((run: Record<string, unknown>) => (
             <li key={String(run.id)} className="font-mono">
               {String(run.name)} · {String(run.status)}
             </li>
