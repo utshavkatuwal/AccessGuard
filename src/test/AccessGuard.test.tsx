@@ -1333,3 +1333,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       ...P5_FINDING,
       status: 'resolved',
     })
+    const user = userEvent.setup()
+    renderPage(<Findings />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /view details for cross-tenant invoice read/i,
+      })
+    )
