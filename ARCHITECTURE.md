@@ -658,6 +658,14 @@ impacts, or conclusions anywhere in the pipeline.
 | Schemas | `app/reporting/schemas.py` | Pydantic contracts shared by services and generators |
 | API | `app/api/v1/endpoints/{reports,findings,analytics}.py` | Owner-scoped REST surface |
 
+### Snapshot model (immutability)
+
+Reports never render from live tables. `POST .../reports` builds a redacted,
+frozen JSON snapshot (`report_finding_snapshots` + the `snapshot` column on
+`security_reports`) at generation time, then each format renders from that
+snapshot only. Re-previewing or downloading an old report reproduces exactly
+what was captured, even after findings are edited or merged.
+
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
 cd backend
