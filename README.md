@@ -260,7 +260,9 @@ npm run lint && npm run typecheck                    # lint + types
 
 # Full-stack acceptance against the running Docker compose stack
 # (register → import → identities → credentials → ownership/rules → run →
-#  findings → triage; uses the bundled vulnapi fixture):
+#  findings → audited lifecycle → retest → report generate/download/preview →
+#  dashboard metrics → assessment comparison; uses the bundled vulnapi
+#  fixture — 35 checks):
 node scripts/browser-acceptance.mjs
 ```
 
@@ -277,13 +279,15 @@ node scripts/browser-acceptance.mjs
 | `VITE_API_BASE_URL` | `/api/v1` | Build-time API path — must stay **relative** |
 | `CREDENTIALS_ENCRYPTION_KEY` | — (required) | Fernet key for target-app credentials; gitignored `.env`, no plaintext fallback |
 | `LOCAL_TARGET_ALLOWLIST` | `vulnapi:9000` | Exact `host:port` exempted from private-IP rejection — only for the bundled fixture |
+| `REPORT_STORAGE_DIR` | `data/reports` | Where report artifacts are written (compose: the `reportdata` volume) |
+| `REPORT_MAX_FINDINGS` / `REPORT_MAX_RUNS` | `500` / `25` | Size caps enforced while building a report snapshot |
 
 ---
 
 ## Tests
 
 ```bash
-# Backend — 196 tests on an isolated accessguard_test database
+# Backend — 249 tests on an isolated accessguard_test database
 cd backend && uv run pytest
 
 # Frontend — 36 unit tests (service layer mocked, no fabricated fixtures)
