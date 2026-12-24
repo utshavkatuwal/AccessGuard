@@ -15,6 +15,10 @@ __pycache__/
 .env.*
 !.env.example
 
+# Phase 5: generated report artifacts (also persisted in the `reportdata`
+# Docker volume) — never committed.
+data/
+
 # Editor & OS
 .DS_Store
 *.local
