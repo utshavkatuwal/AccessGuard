@@ -1205,3 +1205,11 @@ const P5_COMPARISON: RunComparison = {
   runB: {
     id: 'run-followup',
     name: 'Follow-up assessment',
+    status: 'completed',
+    finishedAt: '2026-12-24T09:14:00.000Z',
+    casesTotal: 8,
+    findingsTotal: 1,
+    endpointsCovered: 4,
+  },
+  newFindings: [P5_FINDING],
+  resolvedFindings: [],
