@@ -112,6 +112,14 @@ const Dashboard: React.FC = () => {
   // account owns several). Empty states stay honest — never a fake 0%.
   const [metricProjectId, setMetricProjectId] = useState('')
   const [summaryData, setSummaryData] = useState<{
+    projectId: string
+    data: AnalyticsSummary
+  } | null>(null)
+  const [summaryErrorData, setSummaryErrorData] = useState<{
+    projectId: string
+    message: string
+  } | null>(null)
+
 
   return (
     <div className="space-y-8">
