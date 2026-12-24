@@ -390,6 +390,14 @@ async function main() {
   await page.getByText(/Finding assigned/).first().waitFor({ timeout: 10_000 })
   check(true, 'finding assigned to the project owner')
 
+  // ── 11. Retest through the shared Phase 4 engine ───────────────────────
+  await page.getByRole('button', { name: /queue retest/i }).click()
+  await page.getByText(/Retest queued/).first().waitFor({ timeout: 10_000 })
+  check(true, 'retest queued as a scoped run (no second engine)')
+
+  await nav(page, '/test-runs')
+  await page.getByText(/Retest —/).first().waitFor({ timeout: 30_000 })
+  await page.waitForFunction(
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
