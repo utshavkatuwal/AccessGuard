@@ -581,6 +581,14 @@ const TestRuns: React.FC = () => {
                       ))}
                     </ul>
                   </div>
+                )}
+
+                {/* Honest limitations */}
+                {comparison.limitations.length > 0 && (
+                  <div className="rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2.5 dark:border-amber-500/40 dark:bg-amber-950/30">
+                    <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                      Comparison limitations
+                    </span>
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
