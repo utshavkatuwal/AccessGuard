@@ -1117,3 +1117,11 @@ const P5_REPORT_DETAIL: SecurityReportDetail = {
       'Coverage reflects only the endpoints selected for each run.',
     ],
   },
+}
+
+const P5_HISTORY: FindingHistoryEvent[] = [
+  {
+    id: 'h-1',
+    findingId: 'f-1',
+    eventType: 'status_change',
+    previousStatus: 'open',
