@@ -698,6 +698,14 @@ Findings with no rating stay `unrated` and remain listed.
 
 ### Correlation (deduplication)
 
+`GET /findings/correlations` compares project, category, endpoint+method,
+resource, policy, and identity to **suggest** candidates (score ≥ 0.5).
+Nothing is ever auto-merged: a human must call the decision endpoint
+(`merge` / `keep separate`), which records `finding_correlations` with the
+compared attributes. Merged findings keep all of their evidence and run
+references; only `duplicate_of` points at the canonical row.
+
+
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
 cd backend
