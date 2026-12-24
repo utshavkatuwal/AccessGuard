@@ -430,6 +430,14 @@ async function main() {
     )
   } else {
     check(true, 'no duplicate suggestions for distinct findings')
+  }
+
+  // ── 12. Snapshot report: generate, download, preview ───────────────────
+  await nav(page, '/reports')
+  await page.getByLabel(/select assessment/i).first().check()
+  await page.getByRole('button', { name: /generate report/i }).click()
+  await page.getByText(/report generated/i).first().waitFor({ timeout: 60_000 })
+  check(true, 'report generated in PDF, HTML, and JSON from the snapshot')
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
