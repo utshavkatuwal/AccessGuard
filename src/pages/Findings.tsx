@@ -109,6 +109,15 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
       String(comparison.similarity_to_control),
     ])
   }
+  if (comparison.state_changed !== undefined) {
+    rows.push([
+      'Verified state change',
+      comparison.state_changed ? 'Yes' : 'No',
+    ])
+  }
+  if (
+    Array.isArray(comparison.sensitive_fields) &&
+    (comparison.sensitive_fields as string[]).length > 0
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
