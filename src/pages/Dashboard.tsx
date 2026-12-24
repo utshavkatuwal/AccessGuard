@@ -332,6 +332,14 @@ const Dashboard: React.FC = () => {
             <Card className="p-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-[13px] font-semibold text-foreground">
+                  Severity distribution
+                </h3>
+                {projects.length > 1 && (
+                  <div className="w-40">
+                    <Select
+                      aria-label="Select project for dashboard metrics"
+                      value={effectiveMetricId}
+                      onChange={(event) => setMetricProjectId(event.target.value)}
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
