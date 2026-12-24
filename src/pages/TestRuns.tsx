@@ -86,6 +86,15 @@ const TestRuns: React.FC = () => {
   const [compareRunB, setCompareRunB] = useState('')
   const [comparison, setComparison] = useState<RunComparison | null>(null)
   const [compareBusy, setCompareBusy] = useState(false)
+  const [compareError, setCompareError] = useState<string | null>(null)
+
+  const completedRuns = useMemo(
+    () =>
+      runs.filter(
+        (run) =>
+          run.status === 'completed' || run.status === 'completed_with_errors'
+      ),
+    [runs]
 
   const activeRuns = useMemo(
     () => runs.filter((run) => bacService.isActiveRun(run.status)),
