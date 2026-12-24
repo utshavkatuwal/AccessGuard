@@ -219,13 +219,7 @@ const Reports: React.FC = () => {
   const { showToast } = useToast()
   const { projects, guard } = useWorkspace()
 
-  const [status, setStatus] = useState<DataStatus>('loading')
-  const [error, setError] = useState<DataError | null>(null)
   const [projectId, setProjectId] = useState<string>('')
-  const [reports, setReports] = useState<SecurityReport[]>([])
-  const [runs, setRuns] = useState<
-    Array<{ id: string; name: string; status: string; finishedAt: string | null }>
-  >([])
   const [selectedRunIds, setSelectedRunIds] = useState<string[]>([])
   const [reportType, setReportType] = useState<ReportType>('full_assessment')
   const [title, setTitle] = useState('')
@@ -233,7 +227,7 @@ const Reports: React.FC = () => {
   const [preview, setPreview] = useState<SecurityReportDetail | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
 
-  // Default to the first owned project.
+  // Loaded lists are keyed by project so a switch never shows stale rows,
   useEffect(() => {
     if (!projectId && projects.length > 0) {
       setProjectId(projects[0].id)
