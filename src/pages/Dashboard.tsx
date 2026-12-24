@@ -436,6 +436,14 @@ const Dashboard: React.FC = () => {
                 ) : summary.recentRuns.length === 0 ? (
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     No runs recorded for this project yet.
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {summary.recentRuns.map((run) => (
+                      <li
+                        key={run.id}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
