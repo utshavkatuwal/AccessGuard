@@ -93,14 +93,14 @@ const setupSequence = [
   },
 ] as const
 
-// Honest scope — what this build actually does, and what waits for the scanner.
+// Honest scope — what this build actually does today (Phases 1–5).
 const phaseScope = [
   { capability: 'Accounts and server-managed sessions', available: true },
   { capability: 'Project, target, and identity configuration', available: true },
   { capability: 'Authorization policy and scope definition', available: true },
-  { capability: 'Automated endpoint discovery', available: false },
-  { capability: 'Authorization test execution', available: false },
-  { capability: 'Findings, evidence, and report export', available: false },
+  { capability: 'API specification import and endpoint inventory', available: true },
+  { capability: 'Authorization test execution', available: true },
+  { capability: 'Findings, evidence, and report export', available: true },
 ] as const
 
 const Dashboard: React.FC = () => {
