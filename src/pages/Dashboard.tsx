@@ -324,6 +324,14 @@ const Dashboard: React.FC = () => {
             </h2>
             <span className="text-xs text-muted-foreground">
               Persisted run and finding records — zero findings ≠ secure
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* Severity distribution */}
+            <Card className="p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[13px] font-semibold text-foreground">
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
