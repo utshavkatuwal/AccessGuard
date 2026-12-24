@@ -244,9 +244,13 @@ const Reports: React.FC = () => {
     error: DataError
   } | null>(null)
 
+  // Stored selection when it still exists, otherwise the first project.
+  const effectiveProjectId =
+    projectId && projects.some((p) => p.id === projectId)
+      ? projectId
+      : (projects[0]?.id ?? '')
+
   useEffect(() => {
-    if (!projectId && projects.length > 0) {
-      setProjectId(projects[0].id)
     }
   }, [projects, projectId])
 
