@@ -269,9 +269,11 @@ const Findings: React.FC = () => {
       : (projects[0]?.id ?? '')
 
   useEffect(() => {
-    }
-    setStatus('loading')
-    guard(() => bacService.listFindings({ projectId, pageSize: 200 }))
+    if (!effectiveProjectId) return
+    let cancelled = false
+    guard(() =>
+      bacService.listFindings({ projectId: effectiveProjectId, pageSize: 200 })
+    )
       .then((page) => {
         setFindings(page.items)
         setError(null)
