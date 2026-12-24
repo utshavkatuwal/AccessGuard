@@ -144,6 +144,14 @@ const Dashboard: React.FC = () => {
             err instanceof Error ? err.message : 'Metrics are unavailable.',
         })
       })
+    return () => {
+      cancelled = true
+    }
+  }, [effectiveMetricId, guard])
+
+  const summary =
+    summaryData && summaryData.projectId === effectiveMetricId
+      ? summaryData.data
 
   return (
     <div className="space-y-8">
