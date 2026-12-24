@@ -275,13 +275,11 @@ const Findings: React.FC = () => {
       bacService.listFindings({ projectId: effectiveProjectId, pageSize: 200 })
     )
       .then((page) => {
-        setFindings(page.items)
-        setError(null)
-        setStatus('ready')
+        if (cancelled) return
+        setFindingsData({ projectId: effectiveProjectId, items: page.items })
+        setFindingsError(null)
       })
       .catch((err: unknown) => {
-        setError({
-          kind: 'server',
           message:
             err instanceof Error
               ? err.message
