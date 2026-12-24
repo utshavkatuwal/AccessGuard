@@ -1349,3 +1349,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       'resolved',
       ''
     )
+  })
+
+  it('refuses a severity override without a substantive justification', async () => {
+    mockBac.overrideFindingSeverity.mockResolvedValue({
+      ...P5_FINDING,
+      severityOverride: 'low',
+    })
+    const user = userEvent.setup()
