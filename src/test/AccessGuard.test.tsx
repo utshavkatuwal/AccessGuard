@@ -1317,3 +1317,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     expect(screen.getByText('1.0')).toBeInTheDocument()
   })
 
+  it('renders findings with effective severity and override provenance', async () => {
+    renderPage(<Findings />)
+
+    expect(await screen.findByText('Cross-tenant invoice read')).toBeInTheDocument()
+    // Effective severity comes from the override…
+    expect(screen.getByText('critical')).toBeInTheDocument()
+    expect(screen.getByText('overridden')).toBeInTheDocument()
+    expect(screen.getAllByText('In remediation').length).toBeGreaterThan(0)
