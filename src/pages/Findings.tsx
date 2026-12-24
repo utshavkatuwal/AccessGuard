@@ -284,9 +284,13 @@ const Findings: React.FC = () => {
         setFindingsError({
           projectId: effectiveProjectId,
           error: {
+            kind: 'server',
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Could not load findings from the server.',
+          },
         })
-        setStatus('error')
-      })
   }, [projectId, guard])
 
   useEffect(() => {
