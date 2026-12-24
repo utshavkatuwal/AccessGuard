@@ -246,9 +246,11 @@ const Dashboard: React.FC = () => {
 
           <dl className="relative grid grid-cols-1 border-t border-border-muted bg-plate/60 text-xs sm:grid-cols-3">
             {[
-              ['Last scan', '—'],
-              ['Findings recorded', '—'],
-              ['Scanner service', 'Not connected'],
+              [
+                'Last assessment',
+                summary?.lastAssessmentAt
+                  ? new Date(summary.lastAssessmentAt).toLocaleString()
+                  : '—',
             ].map(([label, value], index) => (
               <div
                 key={label}
