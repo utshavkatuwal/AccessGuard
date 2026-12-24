@@ -136,6 +136,14 @@ const Dashboard: React.FC = () => {
         setSummaryData({ projectId: effectiveMetricId, data: result })
         setSummaryErrorData(null)
       })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        setSummaryErrorData({
+          projectId: effectiveMetricId,
+          message:
+            err instanceof Error ? err.message : 'Metrics are unavailable.',
+        })
+      })
 
   return (
     <div className="space-y-8">
