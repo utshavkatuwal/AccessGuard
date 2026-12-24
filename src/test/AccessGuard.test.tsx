@@ -1405,3 +1405,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
         name: /view details for cross-tenant invoice read/i,
       })
     )
+
+    expect(await screen.findByText(/open → in remediation/i)).toBeInTheDocument()
+    expect(screen.getByText(/sprint 12/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/new note/i), 'waiting on backend')
+    await user.click(screen.getByRole('button', { name: /record note/i }))
+    expect(mockBac.addFindingNote).toHaveBeenCalledWith(
+      'f-1',
