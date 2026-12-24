@@ -102,6 +102,14 @@ vi.mock('@/services/bacService', () => ({
   correlationCandidates: vi.fn(),
   decideCorrelation: vi.fn(),
   requestRetest: vi.fn(),
+  listRetests: vi.fn(),
+  analyticsSummary: vi.fn(),
+  runComparison: vi.fn(),
+  listReports: vi.fn(),
+  createReport: vi.fn(),
+  getReport: vi.fn(),
+  regenerateReport: vi.fn(),
+  downloadReport: vi.fn(),
 }))
 
 import * as authService from '@/services/authService'
@@ -190,6 +198,7 @@ function signInAs(user: User | null = TEST_USER) {
   mockIdentities.list.mockResolvedValue([])
   mockBac.listRuns.mockResolvedValue({ items: [], total: 0 })
   mockBac.listFindings.mockResolvedValue({ items: [], total: 0 })
+  mockBac.listReports.mockResolvedValue({ items: [], total: 0 })
   mockBac.getCredential.mockResolvedValue({
     identityId: '',
     authType: 'bearer',
