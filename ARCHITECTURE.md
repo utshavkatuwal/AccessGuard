@@ -116,6 +116,7 @@ AccessGuard/
         ├── reporting/         ← Phase 5 (services: snapshot, report, severity,
         │                        lifecycle, correlation, retest, analytics;
         │                        generators: pdf, html, json_export;
+        │                        templates/report.html.j2, schemas.py)
         ├── models/            ← SQLAlchemy 2.x mapped classes
         ├── schemas/           ← Pydantic v2 request/response contracts
         ├── services/          ← business logic per domain (incl. spec import
@@ -641,7 +642,13 @@ minimal evidence, and AI-generated payloads. DELETE is never auto-executed.
 
 ---
 
-## 8. Local Development Workflow
+## 8. Reporting, Remediation & Intelligence (Phase 5)
+
+Phase 5 turns persisted assessment records into exportable reports, an
+audited remediation workflow, correlation, retesting, and analytics. **Every
+value originates from stored rows** — there are no fabricated findings,
+impacts, or conclusions anywhere in the pipeline.
+
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
