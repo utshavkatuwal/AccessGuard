@@ -997,3 +997,11 @@ describe('endpoint inventory against the API', () => {
 
 const P5_RUN: TestRun = {
   id: 'run-baseline',
+  projectId: 'p-1',
+  name: 'Baseline assessment',
+  status: 'completed',
+  policyMode: 'paired',
+  configSnapshot: {
+    targetBaseUrl: 'https://demo.invalid',
+    modificationTesting: false,
+  },
