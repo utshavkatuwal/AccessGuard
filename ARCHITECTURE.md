@@ -649,6 +649,14 @@ audited remediation workflow, correlation, retesting, and analytics. **Every
 value originates from stored rows** — there are no fabricated findings,
 impacts, or conclusions anywhere in the pipeline.
 
+### Components
+
+| Layer | Location | Responsibility |
+|---|---|---|
+| Services | `app/reporting/services/` | `snapshot` (immutable capture + redaction), `report` (generate/serve/list), `severity` (documented scoring + overrides), `lifecycle` (status/assignment/notes/history), `correlation` (suggest/decide), `retest` (queue + finalize via the Phase 4 engine), `analytics` (summary/trends/comparison) |
+| Generators | `app/reporting/generators/` | `pdf` (ReportLab, paginated, headers/footers), `html` (Jinja2, autoescape **always on**), `json_export` (versioned `schemaVersion: "1.0"` schema) |
+| Schemas | `app/reporting/schemas.py` | Pydantic contracts shared by services and generators |
+| API | `app/api/v1/endpoints/{reports,findings,analytics}.py` | Owner-scoped REST surface |
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
