@@ -737,6 +737,14 @@ POST   /projects/{id}/reports                    generate (snapshot + artifacts)
 GET    /projects/{id}/reports/{rid}              detail incl. snapshot preview
 GET    /projects/{id}/reports/{rid}/download     authenticated artifact download
 GET    /findings                                 filtered, paged finding list
+GET    /findings/{id} · PUT /findings/{id}       detail · lifecycle actions
+POST   /findings/{id}/status                     audited transition (+ note)
+POST   /findings/{id}/assignment                 assign / unassign
+POST   /findings/{id}/severity-override          justified override
+POST   /findings/{id}/notes                      workflow note
+GET    /findings/{id}/history                    status/assignment/override log
+POST   /findings/{id}/retest                     queue scoped retest run
+GET    /findings/{id}/retests                    retest outcomes
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
