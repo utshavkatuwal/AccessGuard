@@ -422,6 +422,14 @@ async function main() {
   const duplicateSuggestions = await page
     .getByText(/possible duplicates/i)
     .count()
+  if (duplicateSuggestions > 0) {
+    check(
+      (await page.getByRole('button', { name: /^merge$/i }).count()) > 0 &&
+        (await page.getByRole('button', { name: /keep separate/i }).count()) > 0,
+      'duplicate candidates require an explicit review decision (never auto-merged)'
+    )
+  } else {
+    check(true, 'no duplicate suggestions for distinct findings')
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
