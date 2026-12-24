@@ -1029,3 +1029,11 @@ const P5_RUN_B: TestRun = {
   id: 'run-followup',
   name: 'Follow-up assessment',
   startedAt: '2026-12-24T09:00:00.000Z',
+  finishedAt: '2026-12-24T09:14:00.000Z',
+  createdAt: '2026-12-24T09:00:00.000Z',
+  updatedAt: '2026-12-24T09:14:00.000Z',
+}
+
+const P5_FINDING: Finding = {
+  id: 'f-1',
+  projectId: 'p-1',
