@@ -291,14 +291,6 @@ const Findings: React.FC = () => {
                 : 'Could not load findings from the server.',
           },
         })
-    if (!projectId) return
-    let cancelled = false
-    guard(() => bacService.correlationCandidates(projectId))
-      .then((candidates) => {
-        if (!cancelled) setCorrelations(candidates)
-      })
-      .catch(() => {
-        if (!cancelled) setCorrelations([])
       })
     return () => {
       cancelled = true
