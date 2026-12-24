@@ -1445,3 +1445,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     })
     const user = userEvent.setup()
     renderPage(<Findings />)
+
+    expect(
+      await screen.findByText(/possible duplicates \(1\)/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/nothing is merged automatically/i)
+    ).toBeInTheDocument()
+
