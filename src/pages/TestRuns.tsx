@@ -5,6 +5,7 @@ import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
 import { Badge } from '@/components/data-display/Badge'
 import { Drawer } from '@/components/display/Drawer'
+import { Select } from '@/components/forms/Select'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { useToast } from '@/components/feedback/Toast'
 import {
@@ -14,7 +15,7 @@ import {
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import * as bacService from '@/services/bacService'
-import type { TestRun, TestRunDetail, TestRunStatus } from '@/types'
+import type { RunComparison, TestRun, TestRunDetail, TestRunStatus } from '@/types'
 
 type DataStatus = 'loading' | 'ready' | 'error'
 interface DataError {
@@ -79,6 +80,12 @@ const TestRuns: React.FC = () => {
   const [cancelTarget, setCancelTarget] = useState<TestRun | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
   const loadId = useRef(0)
+
+  // Phase 5: live assessment comparison (computed from persisted records).
+  const [compareRunA, setCompareRunA] = useState('')
+  const [compareRunB, setCompareRunB] = useState('')
+  const [comparison, setComparison] = useState<RunComparison | null>(null)
+  const [compareBusy, setCompareBusy] = useState(false)
 
   const activeRuns = useMemo(
     () => runs.filter((run) => bacService.isActiveRun(run.status)),
