@@ -421,6 +421,14 @@ const TestRuns: React.FC = () => {
             <span className="text-xs text-muted-foreground">
               New, resolved, persistent, and reappearing findings between two
               completed runs
+            </span>
+          </div>
+
+          <Card variant="titanium" className="p-5 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="sm:flex-1">
+                <Select
+                  label="Baseline (A)"
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
