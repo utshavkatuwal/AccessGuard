@@ -412,6 +412,14 @@ const Dashboard: React.FC = () => {
                         key={label}
                         className="flex items-center justify-between"
                       >
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="font-mono tabular-nums text-foreground">
+                          {count}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
