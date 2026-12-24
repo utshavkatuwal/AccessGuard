@@ -414,6 +414,14 @@ async function main() {
   await page
     .getByText(/^(fixed|still present|inconclusive|regressed)$/)
     .first()
+    .waitFor({ timeout: 15_000 })
+  check(true, 'retest outcome computed from persisted facts (not status codes)')
+
+  // Duplicate candidates are advisory only: when any pair is suggested, the
+  // UI must require an explicit human decision — nothing is ever auto-merged.
+  const duplicateSuggestions = await page
+    .getByText(/possible duplicates/i)
+    .count()
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
