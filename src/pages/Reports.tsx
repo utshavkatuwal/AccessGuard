@@ -300,6 +300,13 @@ const Reports: React.FC = () => {
       ? listError.error
       : null
   const status: DataStatus = activeError
+    ? 'error'
+    : !activeList && effectiveProjectId
+      ? 'loading'
+      : 'ready'
+  const error = activeError
+  const reports = activeList?.reports ?? []
+  const runs = activeList?.runs ?? []
 
   const toggleRun = (runId: string) => {
     setSelectedRunIds((ids) =>
@@ -313,7 +320,6 @@ const Reports: React.FC = () => {
     (!needsSingleRun || selectedRunIds.length === 1)
 
   const generate = async () => {
-    if (!projectId || !selectionValid) return
     setCreating(true)
     try {
       const report = await guard(() =>
