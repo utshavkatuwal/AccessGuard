@@ -1501,3 +1501,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       'run-baseline',
       'run-followup'
     )
+    expect(await screen.findByText(/new in b/i)).toBeInTheDocument()
+    expect(screen.getByText('Persistent')).toBeInTheDocument()
+    expect(
+      screen.getByText(/differences may reflect coverage rather than fixes/i)
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 shared')).toBeInTheDocument()
+  })
+})
