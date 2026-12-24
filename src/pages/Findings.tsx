@@ -91,6 +91,15 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
     ? (evidence.evidence_reasons as string[])
     : []
   const rows: Array<[string, string]> = []
+  if (comparison.probe_status !== undefined) {
+    rows.push(['Probe status', String(comparison.probe_status)])
+  }
+  if (comparison.control_status !== undefined) {
+    rows.push(['Owner control status', String(comparison.control_status)])
+  }
+  if (comparison.resource_identity_matched !== undefined) {
+    rows.push([
+      'Resource identity matched',
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
