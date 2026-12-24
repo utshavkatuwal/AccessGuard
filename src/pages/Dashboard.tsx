@@ -101,11 +101,17 @@ const phaseScope = [
   { capability: 'API specification import and endpoint inventory', available: true },
   { capability: 'Authorization test execution', available: true },
   { capability: 'Findings, evidence, and report export', available: true },
+  { capability: 'Finding triage, retesting, and comparison analytics', available: true },
 ] as const
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate()
-  const { projects, endpointCount, identities } = useWorkspace()
+  const { projects, endpointCount, identities, guard } = useWorkspace()
+
+  // Real analytics for one project at a time (selected explicitly when the
+  // account owns several). Empty states stay honest — never a fake 0%.
+  const [metricProjectId, setMetricProjectId] = useState('')
+  const [summaryData, setSummaryData] = useState<{
 
   return (
     <div className="space-y-8">
