@@ -1173,3 +1173,11 @@ const P5_SUMMARY: AnalyticsSummary = {
   recentRuns: [
     {
       id: 'run-baseline',
+      name: 'Baseline assessment',
+      status: 'completed',
+      casesTotal: 8,
+      casesCompleted: 8,
+      finishedAt: '2026-12-23T10:12:00.000Z',
+      createdAt: '2026-12-23T10:00:00.000Z',
+    },
+  ],
