@@ -509,6 +509,14 @@ const TestRuns: React.FC = () => {
                     <dd className="mt-0.5 font-mono tabular-nums text-foreground">
                       {comparison.endpointsInBoth.length} shared
                     </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Configuration</dt>
+                    <dd className="mt-0.5 font-mono text-foreground">
+                      {comparison.configDiffers
+                        ? `${comparison.configDifferences.length} difference(s)`
+                        : 'identical'}
+                    </dd>
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
