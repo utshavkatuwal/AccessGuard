@@ -52,12 +52,15 @@ to it:
   as a scoped run, computing `fixed / still_present / inconclusive / regressed`
   from persisted facts.
 - **Analytics & comparison (Phase 5)** — dashboard metrics and an assessment
+  comparison (new / resolved / persistent / reappearing / severity changes /
+  coverage) computed from real rows, with honest empty states and explicit
+  limitations when run configurations differ.
 
 **Not in this build (later phases):** crawling, internet scanning, brute
 force/spraying, exploit chaining, destructive or DoS methods, automated
-exploitation, and reporting beyond the findings views. See `ARCHITECTURE.md`
-for the system design, the Phase 3 import pipeline, and the Phase 4 assessment
-engine.
+exploitation, AI-generated conclusions, and public report sharing. See
+`ARCHITECTURE.md` for the system design, the Phase 3 import pipeline, the
+Phase 4 assessment engine, and the Phase 5 reporting architecture.
 
 ## Technology stack
 
