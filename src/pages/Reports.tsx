@@ -228,6 +228,14 @@ const Reports: React.FC = () => {
   const [reloadToken, setReloadToken] = useState(0)
 
   // Loaded lists are keyed by project so a switch never shows stale rows,
+  // and the fetching effect only ever updates state asynchronously.
+  const [listData, setListData] = useState<{
+    projectId: string
+    reports: SecurityReport[]
+    runs: Array<{
+      id: string
+      name: string
+      status: string
   useEffect(() => {
     if (!projectId && projects.length > 0) {
       setProjectId(projects[0].id)
