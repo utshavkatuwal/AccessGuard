@@ -259,6 +259,9 @@ const Dashboard: React.FC = () => {
               [
                 'Open / awaiting remediation',
                 summary
+                  ? `${summary.openCount} / ${summary.awaitingRemediation}`
+                  : '—',
+              ],
             ].map(([label, value], index) => (
               <div
                 key={label}
@@ -308,6 +311,11 @@ const Dashboard: React.FC = () => {
           </p>
         </Card>
       </div>
+
+      {/* Assessment intelligence — real persisted metrics */}
+      {projects.length > 0 && (
+        <section aria-labelledby="intelligence-heading">
+          <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
