@@ -1285,3 +1285,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     )
     await user.selectOptions(
       screen.getByLabelText(/report type/i),
+      'test_run'
+    )
+
+    expect(await screen.findByText(/exactly one assessment/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /generate report/i })).toBeDisabled()
+    expect(mockBac.createReport).not.toHaveBeenCalled()
+  })
+
