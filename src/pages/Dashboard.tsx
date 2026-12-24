@@ -460,6 +460,14 @@ const Dashboard: React.FC = () => {
                   to="/findings"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-emerald-text transition-opacity hover:opacity-80"
                 >
+                  Open Findings
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </Card>
+          </div>
+        </section>
+      )}
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
