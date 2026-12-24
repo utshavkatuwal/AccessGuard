@@ -340,6 +340,14 @@ const Dashboard: React.FC = () => {
                       aria-label="Select project for dashboard metrics"
                       value={effectiveMetricId}
                       onChange={(event) => setMetricProjectId(event.target.value)}
+                    >
+                      {projects.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
