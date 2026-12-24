@@ -1253,3 +1253,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       })
     )
     expect(mockBac.downloadReport).toHaveBeenCalledWith('rep-1', 'pdf')
+    expect(await screen.findByText(/pdf download started/i)).toBeInTheDocument()
+  })
+
+  it('generates a report from a selected completed assessment', async () => {
+    mockBac.createReport.mockResolvedValue(P5_REPORT)
+    const user = userEvent.setup()
+    renderPage(<Reports />)
+
