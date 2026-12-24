@@ -1181,3 +1181,11 @@ const P5_SUMMARY: AnalyticsSummary = {
       createdAt: '2026-12-23T10:00:00.000Z',
     },
   ],
+  retest: {
+    total: 1,
+    fixed: 1,
+    stillPresent: 0,
+    inconclusive: 0,
+    regressed: 0,
+    successRate: 100,
+  },
