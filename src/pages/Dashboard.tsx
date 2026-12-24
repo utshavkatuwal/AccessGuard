@@ -22,6 +22,15 @@ import type { AnalyticsSummary } from '@/types'
 const SEVERITY_ORDER = [
   'critical',
   'high',
+  'medium',
+  'low',
+  'informational',
+  'unrated',
+] as const
+
+const SEVERITY_BAR_CLASS: Record<string, string> = {
+  critical: 'bg-red-500',
+  high: 'bg-red-400',
 
 const setupSequence = [
   {
