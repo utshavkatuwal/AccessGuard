@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -12,9 +12,16 @@ import {
 import { Card } from '@/components/panels/Card'
 import { Button } from '@/components/actions/Button'
 import { Badge } from '@/components/data-display/Badge'
+import { Select } from '@/components/forms/Select'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { isBackendConfigured } from '@/config/api'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
+import * as bacService from '@/services/bacService'
+import type { AnalyticsSummary } from '@/types'
+
+const SEVERITY_ORDER = [
+  'critical',
+  'high',
 
 const setupSequence = [
   {
