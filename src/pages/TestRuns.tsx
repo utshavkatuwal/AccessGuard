@@ -437,6 +437,14 @@ const TestRuns: React.FC = () => {
                 >
                   <option value="">Select a completed run…</option>
                   {completedRuns.map((run) => (
+                    <option key={run.id} value={run.id}>
+                      {run.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="sm:flex-1">
+                <Select
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
