@@ -1277,3 +1277,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     const user = userEvent.setup()
     renderPage(<Reports />)
 
+    await user.click(
+      await screen.findByLabelText(/select assessment baseline assessment/i)
+    )
+    await user.click(
+      screen.getByLabelText(/select assessment follow-up assessment/i)
+    )
+    await user.selectOptions(
+      screen.getByLabelText(/report type/i),
