@@ -713,6 +713,14 @@ original run's `config_snapshot` (identities, policies, modification flag).
 The worker executes it through the existing queue — **no second engine**.
 When the run finishes, `retest.finalize_for_run` computes the outcome from
 persisted facts (violation re-observed with passing controls? endpoint cases
+actually run? controls healthy?), producing `fixed`, `still_present`,
+`inconclusive`, or `regressed`. Status codes alone never decide, and the
+outcome never changes the finding's status automatically.
+
+### Analytics & comparison
+
+`GET /projects/{id}/analytics/summary` (and `/trends`) aggregates real rows:
+totals, severity/type/status breakdowns, open vs. resolved vs. awaiting
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
