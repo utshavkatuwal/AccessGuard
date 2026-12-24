@@ -81,7 +81,7 @@ def list_findings(
             response_model=list[CorrelationCandidateOut])
 def correlation_candidates(
     user_id: CurrentUserDep, db: DbDep,
-    project_id: uuid.UUID = Query(...),
+    project_id: uuid.UUID = Query(..., alias="projectId"),
 ) -> list[CorrelationCandidateOut]:
     return correlation.suggest_correlations(db, user_id, project_id)
 
@@ -90,7 +90,7 @@ def correlation_candidates(
              response_model=CorrelationDecisionOut)
 def decide_correlation(data: CorrelationDecisionIn,
                        user_id: CurrentUserDep, db: DbDep,
-                       project_id: uuid.UUID = Query(...)
+                       project_id: uuid.UUID = Query(..., alias="projectId")
                        ) -> CorrelationDecisionOut:
     row = correlation.decide_correlation(db, user_id, project_id, data)
     return CorrelationDecisionOut(
