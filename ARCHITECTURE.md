@@ -84,7 +84,8 @@ AccessGuard/
 │   │   └── navigation.ts      ← sidebar navigation model
 │   ├── services/              ← typed API services (auth, projects, targets,
 │   │                            identities, roles, endpoints, specifications,
-│   │                            bac: credentials/runs/findings/ownership/policies)
+│   │                            bac: credentials/runs/findings/ownership/policies,
+│   │                            reporting: reports/findings/analytics)
 │   │                            — the only fetch call sites
 │   ├── contexts/              ← AuthContext (session), WorkspaceContext (data façade)
 │   ├── pages/ · components/   ← presentation (titanium design system),
@@ -107,10 +108,14 @@ AccessGuard/
         ├── api/v1/            ← router.py + endpoints/ (auth, projects, targets,
         │                        test_identities, roles, audit, inventory,
         │                        specifications, credentials, ownership,
-        │                        policies, test_runs, findings)
+        │                        policies, test_runs, findings, reports,
+        │                        analytics)
         ├── bac/               ← Phase 4 assessment engine (scope, credentials,
         │                        policies, generation, execution, analysis,
         │                        classification, evidence, worker process)
+        ├── reporting/         ← Phase 5 (services: snapshot, report, severity,
+        │                        lifecycle, correlation, retest, analytics;
+        │                        generators: pdf, html, json_export;
         ├── models/            ← SQLAlchemy 2.x mapped classes
         ├── schemas/           ← Pydantic v2 request/response contracts
         ├── services/          ← business logic per domain (incl. spec import
