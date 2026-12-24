@@ -1037,3 +1037,11 @@ const P5_RUN_B: TestRun = {
 const P5_FINDING: Finding = {
   id: 'f-1',
   projectId: 'p-1',
+  runId: 'run-baseline',
+  caseId: 'case-1',
+  method: 'GET',
+  path: '/api/invoices/{id}',
+  findingType: 'bola_idor',
+  title: 'Cross-tenant invoice read',
+  description: 'A peer identity read another tenant’s invoice record.',
+  resourceClass: 'invoice',
