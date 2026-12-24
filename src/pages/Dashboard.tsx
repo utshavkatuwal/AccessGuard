@@ -57,6 +57,14 @@ const SeverityMeter: React.FC<{ bySeverity: Record<string, number>; total: numbe
               aria-label={`${count} ${sev} findings`}
             />
           </span>
+          <span className="w-6 shrink-0 text-right font-mono tabular-nums text-foreground">
+            {count}
+          </span>
+        </li>
+      )
+    })}
+  </ul>
+)
 
 const setupSequence = [
   {
