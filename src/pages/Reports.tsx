@@ -255,11 +255,13 @@ const Reports: React.FC = () => {
     let cancelled = false
     Promise.all([
       guard(() => bacService.listReports(effectiveProjectId)),
+      guard(() => bacService.listRuns(effectiveProjectId)),
     ])
       .then(([reportPage, runPage]) => {
-        setReports(reportPage.items)
-        setRuns(
-          runPage.items
+        if (cancelled) return
+        setListData({
+          projectId: effectiveProjectId,
+          reports: reportPage.items,
             .filter((run) =>
               ['completed', 'completed_with_errors'].includes(run.status)
             )
