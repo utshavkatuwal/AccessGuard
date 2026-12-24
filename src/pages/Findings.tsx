@@ -310,6 +310,14 @@ const Findings: React.FC = () => {
     : !activeFindings && effectiveProjectId
       ? 'loading'
       : 'ready'
+  const findings = useMemo(() => activeFindings?.items ?? [], [activeFindings])
+  const error = activeError
+
+  // Duplicate candidates are computed live and require a human decision.
+  useEffect(() => {
+    if (!effectiveProjectId) return
+    let cancelled = false
+    guard(() => bacService.correlationCandidates(effectiveProjectId))
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
