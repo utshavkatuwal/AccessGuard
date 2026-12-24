@@ -1485,3 +1485,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
 
     expect(
       await screen.findByRole('heading', { name: 'Compare Assessments' })
+    ).toBeInTheDocument()
+    await user.selectOptions(
+      screen.getByLabelText(/baseline \(a\)/i),
+      'run-baseline'
+    )
+    await user.selectOptions(
+      screen.getByLabelText(/follow-up \(b\)/i),
+      'run-followup'
