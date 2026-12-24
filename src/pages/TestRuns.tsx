@@ -469,6 +469,14 @@ const TestRuns: React.FC = () => {
                   compareRunA === compareRunB ||
                   compareBusy
                 }
+                onClick={() => void runComparison()}
+              >
+                {compareBusy ? 'Comparing…' : 'Compare'}
+              </Button>
+            </div>
+
+            {compareRunA && compareRunA === compareRunB && (
+              <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
