@@ -446,6 +446,14 @@ async function main() {
     .click()
   const download = await downloadPromise
   check(
+    download.suggestedFilename().endsWith('.json'),
+    `JSON export downloaded as ${download.suggestedFilename()}`
+  )
+
+  await page.getByRole('button', { name: /preview /i }).first().click()
+  await page.getByText('Severity distribution').waitFor({ timeout: 10_000 })
+  check(true, 'preview renders the immutable snapshot summary')
+  await page.getByText(/documented limitations/i).first().waitFor({
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
