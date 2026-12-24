@@ -18,13 +18,22 @@ import Findings from '@/pages/Findings'
 import Reports from '@/pages/Reports'
 import { ApiError } from '@/config/api'
 import type {
+  AnalyticsSummary,
+  CorrelationCandidate,
   EndpointDetail,
   EndpointSummary,
+  Finding,
+  FindingHistoryEvent,
   ImportSummary,
   Project,
+  RetestRecord,
   RoleDefinition,
+  RunComparison,
+  SecurityReport,
+  SecurityReportDetail,
   SpecPreview,
   TestIdentity,
+  TestRun,
   User,
 } from '@/types'
 
