@@ -1493,3 +1493,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     await user.selectOptions(
       screen.getByLabelText(/follow-up \(b\)/i),
       'run-followup'
+    )
+    await user.click(screen.getByRole('button', { name: /^compare$/i }))
+
+    expect(mockBac.runComparison).toHaveBeenCalledWith(
+      'p-1',
+      'run-baseline',
+      'run-followup'
+    )
