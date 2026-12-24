@@ -413,6 +413,14 @@ const TestRuns: React.FC = () => {
         <section aria-labelledby="comparison-heading">
           <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2
+              id="comparison-heading"
+              className="text-sm font-semibold text-foreground"
+            >
+              Compare Assessments
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              New, resolved, persistent, and reappearing findings between two
+              completed runs
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
