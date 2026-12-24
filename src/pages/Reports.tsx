@@ -251,12 +251,10 @@ const Reports: React.FC = () => {
       : (projects[0]?.id ?? '')
 
   useEffect(() => {
-      return
-    }
-    setStatus('loading')
+    if (!effectiveProjectId) return
+    let cancelled = false
     Promise.all([
-      guard(() => bacService.listReports(projectId)),
-      guard(() => bacService.listRuns(projectId)),
+      guard(() => bacService.listReports(effectiveProjectId)),
     ])
       .then(([reportPage, runPage]) => {
         setReports(reportPage.items)
