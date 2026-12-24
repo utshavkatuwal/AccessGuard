@@ -231,6 +231,14 @@ const Findings: React.FC = () => {
   const [reloadToken, setReloadToken] = useState(0)
 
   // Loaded data is keyed by the project it belongs to, so switching projects
+  // never briefly shows another project's rows (and effects stay async).
+  const [findingsData, setFindingsData] = useState<{
+    projectId: string
+    items: Finding[]
+  } | null>(null)
+  const [findingsError, setFindingsError] = useState<{
+    projectId: string
+    error: DataError
 
   // Drawer sub-state (Phase 5 workflow)
   const [history, setHistory] = useState<FindingHistoryEvent[]>([])
