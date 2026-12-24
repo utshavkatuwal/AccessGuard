@@ -1373,3 +1373,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
 
     await user.clear(screen.getByLabelText(/override justification/i))
     await user.type(
+      screen.getByLabelText(/override justification/i),
+      'internal tool, low exposure'
+    )
+    await user.click(screen.getByRole('button', { name: /apply override/i }))
+    expect(mockBac.overrideFindingSeverity).toHaveBeenCalledWith(
+      'f-1',
+      'low',
+      'internal tool, low exposure'
