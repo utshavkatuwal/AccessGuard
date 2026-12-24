@@ -1133,3 +1133,11 @@ const P5_HISTORY: FindingHistoryEvent[] = [
   },
 ]
 
+const P5_RETEST: RetestRecord = {
+  id: 'rt-1',
+  findingId: 'f-1',
+  runId: 'run-retest',
+  status: 'completed',
+  outcome: 'fixed',
+  originalStatus: 'in_remediation',
+  comparison: {
