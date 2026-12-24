@@ -100,6 +100,15 @@ const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
   if (comparison.resource_identity_matched !== undefined) {
     rows.push([
       'Resource identity matched',
+      comparison.resource_identity_matched ? 'Yes' : 'No',
+    ])
+  }
+  if (comparison.similarity_to_control !== undefined) {
+    rows.push([
+      'Similarity to owner control',
+      String(comparison.similarity_to_control),
+    ])
+  }
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
