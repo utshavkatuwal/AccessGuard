@@ -1077,3 +1077,11 @@ const P5_FINDING_B: Finding = {
 }
 
 const P5_REPORT: SecurityReport = {
+  id: 'rep-1',
+  projectId: 'p-1',
+  reportType: 'full_assessment',
+  title: 'Baseline authorization report',
+  status: 'generated',
+  version: 1,
+  parentReportId: null,
+  runIds: ['run-baseline'],
