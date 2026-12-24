@@ -1269,3 +1269,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     expect(mockBac.createReport).toHaveBeenCalledWith(
       'p-1',
       expect.objectContaining({ reportType: 'full_assessment', runIds: ['run-baseline'] })
+    )
+    expect(await screen.findByText(/report generated/i)).toBeInTheDocument()
+  })
+
+  it('requires exactly one assessment for a test-run report', async () => {
+    const user = userEvent.setup()
+    renderPage(<Reports />)
+
