@@ -698,7 +698,7 @@ def test_correlation_suggests_same_endpoint_same_category(client, db):
     _seed_finding(db, project["id"], path="/api/orders/7",
                   resource_identifier="ord_…0007")
     resp = client.get(
-        f"/api/v1/findings/correlations?project_id={project['id']}"
+        f"/api/v1/findings/correlations?projectId={project['id']}"
     )
     assert resp.status_code == 200
     candidates = resp.json()
@@ -716,7 +716,7 @@ def test_correlation_ignores_different_endpoints(client, db):
     _seed_finding(db, project["id"], path="/api/invoices/3",
                   resource_identifier="inv_…0003")
     resp = client.get(
-        f"/api/v1/findings/correlations?project_id={project['id']}"
+        f"/api/v1/findings/correlations?projectId={project['id']}"
     )
     assert resp.status_code == 200
     assert resp.json() == []
@@ -731,12 +731,12 @@ def test_correlation_merge_keeps_both_findings_and_evidence(client, db):
     b = _seed_finding(db, project["id"], path="/api/orders/7",
                       evidence=ev_b)
     candidates = client.get(
-        f"/api/v1/findings/correlations?project_id={project['id']}"
+        f"/api/v1/findings/correlations?projectId={project['id']}"
     ).json()
     assert len(candidates) == 1
 
     decision = client.post(
-        f"/api/v1/findings/correlations/decision?project_id={project['id']}",
+        f"/api/v1/findings/correlations/decision?projectId={project['id']}",
         json={"canonicalId": str(a.id), "duplicateId": str(b.id),
               "decision": "merge", "note": "same underlying issue"},
     )
@@ -758,7 +758,7 @@ def test_correlation_merge_keeps_both_findings_and_evidence(client, db):
 
     # Merged pair is no longer suggested.
     again = client.get(
-        f"/api/v1/findings/correlations?project_id={project['id']}"
+        f"/api/v1/findings/correlations?projectId={project['id']}"
     ).json()
     assert again == []
 
