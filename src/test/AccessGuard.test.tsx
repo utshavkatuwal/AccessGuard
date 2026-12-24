@@ -208,6 +208,15 @@ function signInAs(user: User | null = TEST_USER) {
     totalFindings: 0,
     bySeverity: {},
     byType: {},
+    byStatus: {},
+    openCount: 0,
+    resolvedCount: 0,
+    awaitingRemediation: 0,
+    recentRuns: [],
+    retest: {
+      total: 0,
+      fixed: 0,
+      stillPresent: 0,
   mockBac.getCredential.mockResolvedValue({
     identityId: '',
     authType: 'bearer',
