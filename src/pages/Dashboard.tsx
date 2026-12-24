@@ -428,6 +428,14 @@ const Dashboard: React.FC = () => {
               <h3 className="text-[13px] font-semibold text-foreground">
                 Recent assessments
               </h3>
+              <div className="mt-3">
+                {!summary ? (
+                  <p className="text-xs text-muted-foreground">
+                    {summaryError ?? 'Loading…'}
+                  </p>
+                ) : summary.recentRuns.length === 0 ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    No runs recorded for this project yet.
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
