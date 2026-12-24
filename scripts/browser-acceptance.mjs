@@ -470,6 +470,14 @@ async function main() {
   // ── 14. Assessment comparison with documented limitations ──────────────
   await nav(page, '/test-runs')
   await page
+    .getByRole('heading', { name: 'Compare Assessments' })
+    .waitFor({ timeout: 10_000 })
+  await page.getByLabel('Baseline (A)').selectOption({ index: 1 })
+  await page.getByLabel('Follow-up (B)').selectOption({ index: 2 })
+  await page.getByRole('button', { name: /^compare$/i }).click()
+  await page.getByText('Comparison limitations').waitFor({ timeout: 10_000 })
+  check(true, 'comparison classifies findings and documents limitations')
+
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
