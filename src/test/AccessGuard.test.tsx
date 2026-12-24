@@ -1237,3 +1237,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     mockBac.listFindings.mockResolvedValue({ items: [P5_FINDING], total: 1 })
   })
 
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('lists generated reports and downloads via the authenticated endpoint', async () => {
+    mockBac.downloadReport.mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderPage(<Reports />)
