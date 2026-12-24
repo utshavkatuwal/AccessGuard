@@ -613,6 +613,14 @@ const TestRuns: React.FC = () => {
           <h2 className="text-sm font-semibold text-foreground">
             Compare Assessments
           </h2>
+          <p className="mt-1.5 leading-relaxed">
+            {completedRuns.length === 0
+              ? 'Complete two authorization assessments to compare them. Classifications are computed live from persisted run and finding records.'
+              : 'One completed assessment so far — complete a second one to compare coverage and findings.'}
+          </p>
+        </Card>
+      )}
+
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
