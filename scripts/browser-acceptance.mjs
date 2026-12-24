@@ -462,6 +462,14 @@ async function main() {
   await nav(page, '/dashboard')
   await page.getByText('Assessment Intelligence').waitFor({ timeout: 10_000 })
   check(true, 'dashboard shows assessment intelligence (real metrics)')
+  await page
+    .getByText(/confirmed findings across 2 assessments/)
+    .waitFor({ timeout: 10_000 })
+  check(true, 'headline counts derive from real run and finding records')
+
+  // ── 14. Assessment comparison with documented limitations ──────────────
+  await nav(page, '/test-runs')
+  await page
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
