@@ -689,6 +689,14 @@ Statuses: `open → confirmed → in_remediation → resolved`, plus
 `accepted_risk` and `false_positive`. Every transition writes
 `finding_status_history` (previous/new status, actor, timestamp, optional
 note) **and** an audit event; transitions never rewrite execution evidence.
+Assignment (`assigned_to`) targets the project owner only (single-actor RBAC).
+Severity has a documented methodology separating impact from evidence
+strength; `severity_original` preserves the engine's rating while an
+authorized override (`severity_override` + mandatory justification + actor +
+timestamp) becomes the effective display value — never a silent rewrite.
+Findings with no rating stay `unrated` and remain listed.
+
+### Correlation (deduplication)
 
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
