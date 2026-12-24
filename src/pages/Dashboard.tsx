@@ -31,6 +31,15 @@ const SEVERITY_ORDER = [
 const SEVERITY_BAR_CLASS: Record<string, string> = {
   critical: 'bg-red-500',
   high: 'bg-red-400',
+  medium: 'bg-amber-400',
+  low: 'bg-slate-400',
+  informational: 'bg-slate-300',
+  unrated: 'bg-border-strong',
+}
+
+/** CSS bar meter over real severity counts — no chart library, no fake data. */
+const SeverityMeter: React.FC<{ bySeverity: Record<string, number>; total: number }> = ({
+  bySeverity,
 
 const setupSequence = [
   {
