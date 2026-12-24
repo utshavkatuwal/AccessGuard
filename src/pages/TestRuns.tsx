@@ -589,6 +589,14 @@ const TestRuns: React.FC = () => {
                     <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                       Comparison limitations
                     </span>
+                    <ul className="mt-1.5 list-inside list-disc space-y-0.5">
+                      {comparison.limitations.map((item, index) => (
+                        <li
+                          key={index}
+                          className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-300/90"
+                        >
+                          {item}
+                        </li>
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
