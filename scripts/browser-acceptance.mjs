@@ -454,6 +454,14 @@ async function main() {
   await page.getByText('Severity distribution').waitFor({ timeout: 10_000 })
   check(true, 'preview renders the immutable snapshot summary')
   await page.getByText(/documented limitations/i).first().waitFor({
+    timeout: 10_000,
+  })
+  check(true, 'preview lists documented report limitations')
+
+  // ── 13. Dashboard metrics from persisted rows ──────────────────────────
+  await nav(page, '/dashboard')
+  await page.getByText('Assessment Intelligence').waitFor({ timeout: 10_000 })
+  check(true, 'dashboard shows assessment intelligence (real metrics)')
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
