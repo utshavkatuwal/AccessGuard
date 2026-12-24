@@ -1381,3 +1381,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       'f-1',
       'low',
       'internal tool, low exposure'
+    )
+  })
+
+  it('shows workflow history and records new notes', async () => {
+    mockBac.listFindingHistory.mockResolvedValue(P5_HISTORY)
+    mockBac.addFindingNote.mockResolvedValue({
+      id: 'h-2',
+      findingId: 'f-1',
