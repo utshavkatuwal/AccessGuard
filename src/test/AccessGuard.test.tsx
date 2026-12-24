@@ -1469,3 +1469,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     renderPage(<Dashboard />)
 
     expect(
+      await screen.findByText('2 confirmed findings across 1 assessment.')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '1 critical findings' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '1 high findings' })).toBeInTheDocument()
+    expect(screen.getByText('100%')).toBeInTheDocument()
+    expect(screen.getByText('Baseline assessment')).toBeInTheDocument()
+    expect(screen.getByText('Last assessment')).toBeInTheDocument()
+  })
