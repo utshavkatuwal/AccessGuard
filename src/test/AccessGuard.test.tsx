@@ -93,6 +93,15 @@ vi.mock('@/services/bacService', () => ({
   getCredential: vi.fn(),
   setCredential: vi.fn(),
   removeCredential: vi.fn(),
+  // Phase 5: reporting, workflow, correlation, retest, analytics.
+  listFindingHistory: vi.fn(),
+  assignFinding: vi.fn(),
+  addFindingNote: vi.fn(),
+  overrideFindingSeverity: vi.fn(),
+  setBusinessImpact: vi.fn(),
+  correlationCandidates: vi.fn(),
+  decideCorrelation: vi.fn(),
+  requestRetest: vi.fn(),
 }))
 
 import * as authService from '@/services/authService'
