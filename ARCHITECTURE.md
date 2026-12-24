@@ -666,6 +666,14 @@ frozen JSON snapshot (`report_finding_snapshots` + the `snapshot` column on
 snapshot only. Re-previewing or downloading an old report reproduces exactly
 what was captured, even after findings are edited or merged.
 
+Report types: `full_assessment`, `vulnerability`, `executive_summary`,
+`remediation`, `test_run`. Formats: `pdf`, `html`, `json`. The 14 standard
+sections (cover → appendix) are fixed; unavailable context is labelled
+"Unavailable", never invented.
+
+### Redaction & export safety
+
+
 ```bash
 # ── One-time backend setup (no system packages; uv-managed CPython 3.12)
 cd backend
