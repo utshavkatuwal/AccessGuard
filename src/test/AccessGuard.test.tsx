@@ -1109,3 +1109,11 @@ const P5_REPORT_DETAIL: SecurityReportDetail = {
         method: 'GET',
         path: '/api/invoices/{id}',
       },
+    ],
+    assessments: [
+      { id: 'run-baseline', name: 'Baseline assessment', status: 'completed' },
+    ],
+    limitations: [
+      'Coverage reflects only the endpoints selected for each run.',
+    ],
+  },
