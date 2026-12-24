@@ -395,6 +395,12 @@ const Reports: React.FC = () => {
     [projects, effectiveProjectId]
   )
 
+  const emptyHeadline =
+    projects.length === 0
+      ? 'No projects yet.'
+      : runs.length === 0
+        ? 'No completed assessments to report on.'
+        : 'No reports generated.'
 
   const emptyDetail = useMemo(() => {
     if (projects.length === 0) {
@@ -468,7 +474,7 @@ const Reports: React.FC = () => {
                 <Select
                   label="Project"
                   aria-label="Select project for reports"
-                  value={projectId}
+                  value={effectiveProjectId}
                   onChange={(event) => {
                     setProjectId(event.target.value)
                     setSelectedRunIds([])
