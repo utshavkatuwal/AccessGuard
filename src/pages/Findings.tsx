@@ -302,6 +302,14 @@ const Findings: React.FC = () => {
       ? findingsData
       : null
   const activeError =
+    findingsError && findingsError.projectId === effectiveProjectId
+      ? findingsError.error
+      : null
+  const status: DataStatus = activeError
+    ? 'error'
+    : !activeFindings && effectiveProjectId
+      ? 'loading'
+      : 'ready'
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
