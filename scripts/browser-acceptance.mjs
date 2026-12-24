@@ -406,6 +406,14 @@ async function main() {
     },
     undefined,
     { timeout: 180_000 }
+  )
+  check(true, 'worker executed the retest run to a terminal state')
+
+  await nav(page, '/findings')
+  await page.getByRole('button', { name: /view details for/i }).first().click()
+  await page
+    .getByText(/^(fixed|still present|inconclusive|regressed)$/)
+    .first()
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
