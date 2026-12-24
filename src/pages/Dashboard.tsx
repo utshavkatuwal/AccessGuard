@@ -372,6 +372,14 @@ const Dashboard: React.FC = () => {
                     total={summary.totalFindings}
                   />
                 )}
+              </div>
+            </Card>
+
+            {/* Retest outcomes */}
+            <Card className="p-5">
+              <h3 className="text-[13px] font-semibold text-foreground">
+                Retest outcomes
+              </h3>
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
