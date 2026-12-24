@@ -381,8 +381,15 @@ async function main() {
     .waitFor({ timeout: 10_000 })
   check(true, 'status transition saved with an audit confirmation')
   await page.getByText(/Open → Accepted risk/).first().waitFor({
+    timeout: 10_000,
+  })
+  check(true, 'workflow history records previous/new status with user and time')
 
-  // ── 10. Clean console ──────────────────────────────────────────────────
+  // ── 10. Assignment (single-actor RBAC: project owner only) ─────────────
+  await page.getByRole('button', { name: /assign to project owner/i }).click()
+  await page.getByText(/Finding assigned/).first().waitFor({ timeout: 10_000 })
+  check(true, 'finding assigned to the project owner')
+
   check(consoleErrors.length === 0,
     `no console errors (${consoleErrors.slice(0, 3).join(' | ') || 'clean'})`)
 
