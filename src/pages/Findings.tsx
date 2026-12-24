@@ -239,6 +239,11 @@ const Findings: React.FC = () => {
   const [findingsError, setFindingsError] = useState<{
     projectId: string
     error: DataError
+  } | null>(null)
+  const [correlationData, setCorrelationData] = useState<{
+    projectId: string
+    items: CorrelationCandidate[]
+  } | null>(null)
 
   // Drawer sub-state (Phase 5 workflow)
   const [history, setHistory] = useState<FindingHistoryEvent[]>([])
@@ -250,14 +255,13 @@ const Findings: React.FC = () => {
   const [overrideSeverity, setOverrideSeverity] = useState('')
   const [overrideJustification, setOverrideJustification] = useState('')
   const [working, setWorking] = useState(false)
-  const [correlations, setCorrelations] = useState<CorrelationCandidate[]>([])
 
   const persistProject = useCallback((id: string) => {
     setProjectId(id)
     saveFindingPreferences({ findingsProjectId: id || null })
   }, [])
 
-  // Default to the first owned project (or the stored preference).
+  // Stored preference when it still exists, otherwise the first owned
   useEffect(() => {
     if (projects.length === 0) return
     if (projectId && projects.some((p) => p.id === projectId)) return
