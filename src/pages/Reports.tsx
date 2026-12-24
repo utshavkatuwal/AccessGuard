@@ -160,8 +160,9 @@ const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
           Included assessments
         </h3>
         <ul className="mt-1.5 space-y-1 text-xs text-muted-foreground">
-            <li key={String(run.id)} className="font-mono">
-              {String(run.name)} · {String(run.status)}
+          {assessments.map((run) => (
+            <li key={run.id} className="font-mono">
+              {run.name} · {run.status}
             </li>
           ))}
           {assessments.length === 0 && <li>None recorded.</li>}
@@ -173,9 +174,9 @@ const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
           Findings in this report
         </h3>
         <ul className="mt-1.5 space-y-1.5">
-          {findings.map((finding: Record<string, unknown>, index: number) => (
+          {findings.map((finding, index) => (
             <li
-              key={String(finding.id)}
+              key={finding.id}
               className="rounded-md border border-border-muted bg-muted/30 px-3 py-2 text-xs"
             >
               <span className="font-medium text-foreground">
