@@ -49,6 +49,14 @@ const SeverityMeter: React.FC<{ bySeverity: Record<string, number>; total: numbe
       return (
         <li key={sev} className="flex items-center gap-2.5 text-xs">
           <span className="w-24 shrink-0 capitalize text-muted-foreground">{sev}</span>
+          <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+            <span
+              className={`block h-full rounded-full ${SEVERITY_BAR_CLASS[sev] ?? 'bg-accent-emerald'}`}
+              style={{ width: `${percent}%` }}
+              role="img"
+              aria-label={`${count} ${sev} findings`}
+            />
+          </span>
 
 const setupSequence = [
   {
