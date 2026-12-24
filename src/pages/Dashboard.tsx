@@ -251,6 +251,14 @@ const Dashboard: React.FC = () => {
                 summary?.lastAssessmentAt
                   ? new Date(summary.lastAssessmentAt).toLocaleString()
                   : '—',
+              ],
+              [
+                'Findings recorded',
+                summary ? String(summary.totalFindings) : '—',
+              ],
+              [
+                'Open / awaiting remediation',
+                summary
             ].map(([label, value], index) => (
               <div
                 key={label}
