@@ -290,7 +290,7 @@ node scripts/browser-acceptance.mjs
 # Backend — 249 tests on an isolated accessguard_test database
 cd backend && uv run pytest
 
-# Frontend — 36 unit tests (service layer mocked, no fabricated fixtures)
+# Frontend — 48 unit tests (service layer mocked, no fabricated fixtures)
 npm test
 
 # End-to-end — 3 tests; starts Vite (:4173) + API (:8001) against accessguard_e2e
@@ -329,7 +329,9 @@ Base path `/api/v1`. Errors use a single shape:
 | Ownership | `GET/POST /projects/{id}/resource-ownership`, `PATCH/DELETE /resource-ownership/{id}` |
 | Policies | `GET/POST /projects/{id}/authorization-policies`, `PATCH/DELETE /authorization-policies/{id}`, `POST /authorization-policies/{id}/rules`, `DELETE /authorization-policy-rules/{id}` |
 | Test runs | `POST /projects/{id}/test-runs` (enqueue), `GET /test-runs`, `GET /test-runs/{id}`, `POST /test-runs/{id}/cancel` |
-| Findings | `GET /findings`, `GET /findings/{id}`, `PATCH /findings/{id}` (audited triage) |
+| Findings | `GET /findings` (paged), `GET/PATCH /findings/{id}`, `POST /findings/{id}/status`, `/assignment`, `/severity-override`, `/notes`, `GET /findings/{id}/history`, `POST /findings/{id}/retest`, `GET /findings/{id}/retests`, `GET /findings/correlations`, `POST /findings/correlations/decision` |
+| Reports | `GET/POST /projects/{id}/reports`, `GET /projects/{id}/reports/{rid}` (snapshot preview), `GET /projects/{id}/reports/{rid}/download?format=pdf\|html\|json` |
+| Analytics | `GET /projects/{id}/analytics/summary`, `/trends`, `/comparison?runA=&runB=` |
 
 Sessions are HttpOnly cookies (`accessguard_session`), CSRF uses a double-submit
 token plus Origin checks (`accessguard_csrf`), and every request is
@@ -347,8 +349,6 @@ Endpoints absent from a newer specification are never deleted.
 ## Project layout
 
 ```
-backend/            FastAPI app (app/core, app/api/v1, app/bac, app/models,
-                    app/schemas, app/repositories, app/services, app/middleware),
                     alembic, tests
 src/                React app (pages, components, contexts, services, config)
 e2e/                Playwright specs
