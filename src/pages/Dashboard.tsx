@@ -380,6 +380,14 @@ const Dashboard: React.FC = () => {
               <h3 className="text-[13px] font-semibold text-foreground">
                 Retest outcomes
               </h3>
+              <div className="mt-3">
+                {!summary ? (
+                  <p className="text-xs text-muted-foreground">
+                    {summaryError ?? 'Loading…'}
+                  </p>
+                ) : summary.retest.total === 0 ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    No retests have been finalized yet. Queue one from a
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
