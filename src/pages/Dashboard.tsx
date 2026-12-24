@@ -364,6 +364,14 @@ const Dashboard: React.FC = () => {
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     No confirmed findings recorded. This reflects the tested
                     scope only — it is not a statement that the application is
+                    secure.
+                  </p>
+                ) : (
+                  <SeverityMeter
+                    bySeverity={summary.bySeverity}
+                    total={summary.totalFindings}
+                  />
+                )}
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
