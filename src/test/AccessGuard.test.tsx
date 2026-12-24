@@ -1325,3 +1325,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     expect(screen.getByText('critical')).toBeInTheDocument()
     expect(screen.getByText('overridden')).toBeInTheDocument()
     expect(screen.getAllByText('In remediation').length).toBeGreaterThan(0)
+    expect(screen.getByText(/IDOR \/ BOLA/)).toBeInTheDocument()
+  })
+
+  it('applies an audited status transition from the finding drawer', async () => {
+    mockBac.updateFindingStatus.mockResolvedValue({
+      ...P5_FINDING,
+      status: 'resolved',
+    })
