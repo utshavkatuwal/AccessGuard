@@ -525,6 +525,14 @@ const TestRuns: React.FC = () => {
                   {(
                     [
                       ['New in B', comparison.newFindings, 'red'],
+                      ['Resolved since A', comparison.resolvedFindings, 'emerald'],
+                      ['Persistent', comparison.persistentFindings, 'amber'],
+                      ['Reappearing', comparison.reappearingFindings, 'red'],
+                    ] as const
+                  ).map(([label, items, tone]) => (
+                    <div
+                      key={label}
+                      className="rounded-md border border-border-muted bg-muted/30 px-3 py-2.5"
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
