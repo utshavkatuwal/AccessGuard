@@ -1165,3 +1165,11 @@ const P5_SUMMARY: AnalyticsSummary = {
   totalRuns: 1,
   totalFindings: 2,
   bySeverity: { critical: 1, high: 1 },
+  byType: { bola_idor: 2 },
+  byStatus: { in_remediation: 1, open: 1 },
+  openCount: 2,
+  resolvedCount: 0,
+  awaitingRemediation: 1,
+  recentRuns: [
+    {
+      id: 'run-baseline',
