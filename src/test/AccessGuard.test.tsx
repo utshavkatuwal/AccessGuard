@@ -1149,3 +1149,11 @@ const P5_RETEST: RetestRecord = {
   createdAt: '2026-12-23T12:30:00.000Z',
   updatedAt: '2026-12-23T13:00:00.000Z',
 }
+
+const P5_CORRELATION: CorrelationCandidate = {
+  canonicalFinding: P5_FINDING,
+  duplicateFinding: P5_FINDING_B,
+  matchScore: 0.8,
+  comparedAttributes: {
+    category: { matched: true },
+    endpointMethod: { matched: true },
