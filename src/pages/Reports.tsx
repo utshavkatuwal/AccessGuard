@@ -67,6 +67,15 @@ interface SnapshotRunView {
 }
 interface SnapshotFindingView {
   id: string
+  title: string
+  severity: string | null
+  status: string
+  method: string
+  path: string
+}
+interface ReportSnapshot {
+  schemaVersion?: string
+  summary?: { total?: number; bySeverity?: Record<string, number> }
 const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
   detail,
 }) => {
