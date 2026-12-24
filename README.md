@@ -349,17 +349,19 @@ Endpoints absent from a newer specification are never deleted.
 ## Project layout
 
 ```
-                    alembic, tests
+backend/            FastAPI app (app/core, app/api/v1, app/bac, app/reporting,
+                    app/models, app/schemas, app/repositories, app/services,
+                    app/middleware), alembic, tests
 src/                React app (pages, components, contexts, services, config)
 e2e/                Playwright specs
 scripts/            browser-acceptance.mjs — Docker-stack acceptance run
 vulnapi/            deliberately vulnerable fixture API for local assessments
-ARCHITECTURE.md     System design, data model, auth flow, Phase 4 engine
+ARCHITECTURE.md     System design, data model, auth flow, Phase 4 engine,
+                    Phase 5 reporting architecture
 ```
 
 ## Planned features
 
-- Reports and export
 - Additional test-case coverage as new declared policies are added
 - Role and permission analysis views
 - HTTP request and response inspection surfaces beyond finding evidence
