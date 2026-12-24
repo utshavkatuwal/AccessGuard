@@ -76,13 +76,14 @@ interface SnapshotFindingView {
 interface ReportSnapshot {
   schemaVersion?: string
   summary?: { total?: number; bySeverity?: Record<string, number> }
+  findings?: SnapshotFindingView[]
+  assessments?: SnapshotRunView[]
+  limitations?: string[]
+}
+
 const SnapshotSummary: React.FC<{ detail: SecurityReportDetail }> = ({
   detail,
 }) => {
-  const snapshot = detail.snapshot as Record<string, any>
-  const summary = (snapshot?.summary ?? {}) as Record<string, any>
-  const bySeverity = (summary.bySeverity ?? {}) as Record<string, number>
-  const findings = Array.isArray(snapshot?.findings) ? snapshot.findings : []
   const assessments = Array.isArray(snapshot?.assessments)
     ? snapshot.assessments
     : []
