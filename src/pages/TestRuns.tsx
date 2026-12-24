@@ -191,6 +191,10 @@ const TestRuns: React.FC = () => {
     } catch (err) {
       setComparison(null)
       setCompareError(
+        err instanceof Error ? err.message : 'Comparison failed.'
+      )
+    } finally {
+      setCompareBusy(false)
     }
   }
 
@@ -404,6 +408,11 @@ const TestRuns: React.FC = () => {
         </div>
       </Card>
 
+      {/* Assessment comparison — live classification from persisted records */}
+      {completedRuns.length >= 2 ? (
+        <section aria-labelledby="comparison-heading">
+          <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
