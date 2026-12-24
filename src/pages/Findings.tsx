@@ -291,14 +291,6 @@ const Findings: React.FC = () => {
                 : 'Could not load findings from the server.',
           },
         })
-  }, [projectId, guard])
-
-  useEffect(() => {
-    reload()
-  }, [reload, reloadToken])
-
-  // Duplicate candidates are computed live and require a human decision.
-  useEffect(() => {
     if (!projectId) return
     let cancelled = false
     guard(() => bacService.correlationCandidates(projectId))
