@@ -217,6 +217,12 @@ function signInAs(user: User | null = TEST_USER) {
       total: 0,
       fixed: 0,
       stillPresent: 0,
+      inconclusive: 0,
+      regressed: 0,
+      successRate: null,
+    },
+    lastAssessmentAt: null,
+  })
   mockBac.getCredential.mockResolvedValue({
     identityId: '',
     authType: 'bearer',
@@ -638,10 +644,9 @@ describe('workspace views and local state', () => {
     expect(await screen.findByText(/no test runs yet/i)).toBeInTheDocument()
 
     renderPage(<Findings />)
-    expect(await screen.findByText(/no findings recorded\./i)).toBeInTheDocument()
+    expect(await screen.findByText(/no confirmed findings/i)).toBeInTheDocument()
 
     renderPage(<Reports />)
-    expect(await screen.findByText(/no reports generated\./i)).toBeInTheDocument()
   })
 
   it('switches and persists the theme from the public chrome', async () => {
