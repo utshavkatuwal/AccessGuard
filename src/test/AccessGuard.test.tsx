@@ -1245,3 +1245,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
     mockBac.downloadReport.mockResolvedValue(undefined)
     const user = userEvent.setup()
     renderPage(<Reports />)
+
+    expect(await screen.findByText('Baseline authorization report')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', {
+        name: /download pdf for baseline authorization report/i,
+      })
+    )
+    expect(mockBac.downloadReport).toHaveBeenCalledWith('rep-1', 'pdf')
