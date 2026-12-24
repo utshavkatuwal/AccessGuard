@@ -1229,3 +1229,11 @@ const P5_COMPARISON: RunComparison = {
 describe('reporting and remediation workflow (Phase 5)', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
+    vi.clearAllMocks()
+    signInAs()
+    mockProjects.list.mockResolvedValue([TEST_PROJECT])
+    mockBac.listRuns.mockResolvedValue({ items: [P5_RUN, P5_RUN_B], total: 2 })
+    mockBac.listReports.mockResolvedValue({ items: [P5_REPORT], total: 1 })
+    mockBac.listFindings.mockResolvedValue({ items: [P5_FINDING], total: 1 })
+  })
+
