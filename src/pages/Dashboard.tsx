@@ -40,6 +40,15 @@ const SEVERITY_BAR_CLASS: Record<string, string> = {
 /** CSS bar meter over real severity counts — no chart library, no fake data. */
 const SeverityMeter: React.FC<{ bySeverity: Record<string, number>; total: number }> = ({
   bySeverity,
+  total,
+}) => (
+  <ul className="space-y-1.5">
+    {SEVERITY_ORDER.filter((sev) => (bySeverity[sev] ?? 0) > 0).map((sev) => {
+      const count = bySeverity[sev] ?? 0
+      const percent = Math.round((count / (total || 1)) * 100)
+      return (
+        <li key={sev} className="flex items-center gap-2.5 text-xs">
+          <span className="w-24 shrink-0 capitalize text-muted-foreground">{sev}</span>
 
 const setupSequence = [
   {
