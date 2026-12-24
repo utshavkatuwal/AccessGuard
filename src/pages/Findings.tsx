@@ -350,17 +350,13 @@ const Findings: React.FC = () => {
     setOverrideJustification('')
     setHistory([])
     setRetests([])
+    setSelectedFinding(finding)
+  }, [])
 
   // Reload drawer sub-data whenever the selected finding changes.
   useEffect(() => {
     if (!selectedFinding) return
     let cancelled = false
-    setNextStatus('')
-    setStatusNote('')
-    setNoteText('')
-    setBusinessImpact(selectedFinding.businessImpact ?? '')
-    setOverrideSeverity('')
-    setOverrideJustification('')
     Promise.all([
       guard(() => bacService.listFindingHistory(selectedFinding.id)),
       guard(() => bacService.listRetests(selectedFinding.id)),
