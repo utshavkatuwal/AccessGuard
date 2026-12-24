@@ -356,6 +356,14 @@ const Dashboard: React.FC = () => {
                 </p>
               )}
               <div className="mt-3">
+                {!summary ? (
+                  <p className="text-xs text-muted-foreground">
+                    {summaryError ?? 'Loading…'}
+                  </p>
+                ) : summary.totalFindings === 0 ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    No confirmed findings recorded. This reflects the tested
+                    scope only — it is not a statement that the application is
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
