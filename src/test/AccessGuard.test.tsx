@@ -1221,3 +1221,11 @@ const P5_COMPARISON: RunComparison = {
   endpointsInBoth: ['/api/invoices/{id}'],
   configDiffers: true,
   configDifferences: ['Endpoint selection differs (3 vs 4 endpoints).'],
+  limitations: [
+    'The runs selected different endpoints, so differences may reflect coverage rather than fixes.',
+  ],
+}
+
+describe('reporting and remediation workflow (Phase 5)', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000/api/v1')
