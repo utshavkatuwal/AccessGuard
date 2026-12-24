@@ -1453,3 +1453,11 @@ describe('reporting and remediation workflow (Phase 5)', () => {
       screen.getByText(/nothing is merged automatically/i)
     ).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: /^merge$/i }))
+    expect(mockBac.decideCorrelation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: 'p-1',
+        canonicalId: 'f-1',
+        duplicateId: 'f-2',
+        decision: 'merge',
+      })
