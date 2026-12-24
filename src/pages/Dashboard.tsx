@@ -120,6 +120,14 @@ const Dashboard: React.FC = () => {
     message: string
   } | null>(null)
 
+  // Stored selection when it still exists, otherwise the first project —
+  // derived during render rather than synced through an effect.
+  const effectiveMetricId =
+    metricProjectId && projects.some((p) => p.id === metricProjectId)
+      ? metricProjectId
+      : (projects[0]?.id ?? '')
+
+  useEffect(() => {
 
   return (
     <div className="space-y-8">
