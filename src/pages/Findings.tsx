@@ -449,6 +449,7 @@ const Findings: React.FC = () => {
         bacService.assignFinding(selectedFinding.id, assigneeId)
       )
       setSelectedFinding(updated)
+      replaceLoadedFinding(updated)
       showToast(assigneeId ? 'Finding assigned.' : 'Assignment cleared.')
       const events = await guard(() =>
         bacService.listFindingHistory(selectedFinding.id)
@@ -490,9 +491,7 @@ const Findings: React.FC = () => {
         bacService.setBusinessImpact(selectedFinding.id, businessImpact.trim())
       )
       setSelectedFinding(updated)
-      setFindings((items) =>
-        items.map((item) => (item.id === updated.id ? updated : item))
-      )
+      replaceLoadedFinding(updated)
       showToast('Business impact saved.')
     } catch (err) {
       showToast(
@@ -520,9 +519,6 @@ const Findings: React.FC = () => {
         )
       )
       setSelectedFinding(updated)
-      setFindings((items) =>
-        items.map((item) => (item.id === updated.id ? updated : item))
-      )
       setOverrideSeverity('')
       setOverrideJustification('')
       showToast(
