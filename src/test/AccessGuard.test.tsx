@@ -1069,3 +1069,11 @@ const P5_FINDING_B: Finding = {
   id: 'f-2',
   title: 'Cross-tenant invoice line read',
   path: '/api/invoices/{id}/lines',
+  severityOverride: null,
+  severityOverrideJustification: '',
+  severityOverriddenAt: null,
+  assignedTo: null,
+  businessImpact: '',
+}
+
+const P5_REPORT: SecurityReport = {
