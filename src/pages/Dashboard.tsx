@@ -396,6 +396,14 @@ const Dashboard: React.FC = () => {
                       <dt className="text-muted-foreground">Success rate</dt>
                       <dd className="font-mono tabular-nums text-foreground">
                         {summary.retest.successRate === null
+                          ? 'no definite outcome yet'
+                          : `${summary.retest.successRate}%`}
+                      </dd>
+                    </div>
+                    {(
+                      [
+                        ['Fixed', summary.retest.fixed],
+                        ['Still present', summary.retest.stillPresent],
 
       {/* Assessment preparation workflow */}
       <section aria-labelledby="preparation-heading">
