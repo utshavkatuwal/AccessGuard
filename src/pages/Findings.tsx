@@ -82,6 +82,15 @@ const typeLabel: Record<string, string> = {
   function_level: 'Function-level access',
 }
 
+/** Renders the stored comparison evidence without inventing any values. */
+const EvidenceBlock: React.FC<{ evidence: Record<string, unknown> }> = ({
+  evidence,
+}) => {
+  const comparison = (evidence.comparison ?? {}) as Record<string, unknown>
+  const reasons = Array.isArray(evidence.evidence_reasons)
+    ? (evidence.evidence_reasons as string[])
+    : []
+  const rows: Array<[string, string]> = []
 const statusVariant = (
   status: FindingStatus
 ): 'neutral' | 'emerald' | 'red' | 'amber' | 'slate' => {
