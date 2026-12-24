@@ -1141,3 +1141,11 @@ const P5_RETEST: RetestRecord = {
   outcome: 'fixed',
   originalStatus: 'in_remediation',
   comparison: {
+    endpointCasesCovered: true,
+    reason: 'no violation reobserved with passing controls',
+  },
+  createdBy: 'u-1',
+  finalizedAt: '2026-12-23T13:00:00.000Z',
+  createdAt: '2026-12-23T12:30:00.000Z',
+  updatedAt: '2026-12-23T13:00:00.000Z',
+}
