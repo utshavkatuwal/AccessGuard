@@ -573,6 +573,14 @@ const TestRuns: React.FC = () => {
                           className="text-[11px] text-muted-foreground"
                         >
                           {entry.finding.title}:{' '}
+                          <span className="font-mono">
+                            {entry.previousSeverity ?? 'unrated'} →{' '}
+                            {entry.newSeverity ?? 'unrated'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
       {/* Run detail: cases and their classifications */}
       <Drawer
         open={selected !== null}
