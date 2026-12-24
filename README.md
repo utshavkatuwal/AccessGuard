@@ -43,6 +43,15 @@ to it:
   directory); passwords, tokens, cookies, and secrets are redacted before
   anything is written to disk.
 - **Remediation workflow (Phase 5)** — audited status lifecycle
+  (open → confirmed → in remediation → resolved, plus accepted risk / false
+  positive), assignment to the project owner, workflow notes, history with
+  previous/new status, and justified severity overrides that never rewrite
+  the engine's original rating.
+- **Correlation & retesting (Phase 5)** — duplicate candidates are *suggested*
+  for human review (never auto-merged), and retests reuse the Phase 4 engine
+  as a scoped run, computing `fixed / still_present / inconclusive / regressed`
+  from persisted facts.
+- **Analytics & comparison (Phase 5)** — dashboard metrics and an assessment
 
 **Not in this build (later phases):** crawling, internet scanning, brute
 force/spraying, exploit chaining, destructive or DoS methods, automated
