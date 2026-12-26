@@ -366,3 +366,12 @@ ARCHITECTURE.md     System design, data model, auth flow, Phase 4 engine,
 - Role and permission analysis views
 - HTTP request and response inspection surfaces beyond finding evidence
 - Automated and manual security testing workflows
+### Verify your environment
+
+Check that the required tools are installed before setting up AccessGuard:
+
+```bash
+node --version
+npm --version
+python3 --version
+uv --version
