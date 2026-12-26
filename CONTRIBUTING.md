@@ -25,6 +25,16 @@ Thank you for your interest in contributing to AccessGuard!
 4. Push your branch to your fork.
 5. Open a Pull Request explaining the changes and their purpose.
 
+### Pull Request Quality Standards
+
+Before requesting a review:
+
+- Keep each pull request focused on one change.
+- Include a clear description of the problem and proposed solution.
+- Link related issues when applicable.
+- Include screenshots or API examples when they help explain the change.
+- Document any changes to configuration, environment variables, or API behavior.
+- Respond to review feedback and update your branch when necessary.
 ## Security Contributions
 
 - Only test systems you own or have explicit authorization to assess.
