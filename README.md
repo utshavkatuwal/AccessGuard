@@ -10,23 +10,25 @@ Built with React, FastAPI, and PostgreSQL, AccessGuard provides a structured wor
 
 ## Current Status — Phase 5: Reporting & Intelligence
 
-AccessGuard currently ships with a functional React frontend and a FastAPI + PostgreSQL backend.
+AccessGuard currently includes a React frontend and a FastAPI + PostgreSQL backend.
 
 ### Core Features
 
-**1. Accounts and Session Management**
+#### 1. Accounts and Session Management
+
 - User registration, sign-in, and sign-out.
 - Server-managed sessions using HttpOnly cookies.
 - Argon2id password hashing.
 - Rate-limited authentication endpoints.
 
-**2. Persistent Workspace**
+#### 2. Persistent Workspace
+
 - Project management.
 - Authorized target configuration.
 - Test identities and per-project roles.
 - Persistent PostgreSQL storage across reloads and sign-outs.
 
-**3. API Endpoint Discovery**
+#### 3. API Endpoint Discovery
 
 Import OpenAPI 3.0/3.1 or Swagger 2.0 specifications using JSON or YAML, through file uploads or pasted content.
 
@@ -37,11 +39,12 @@ Import OpenAPI 3.0/3.1 or Swagger 2.0 specifications using JSON or YAML, through
 - Inspect individual endpoint operations.
 
 Discovery is parse-only:
+
 - No requests are sent to described targets.
 - External `$ref` resources are not fetched.
 - Uploaded content is never executed.
 
-**4. Authorization Assessment (BOLA/IDOR)**
+#### 4. Authorization Assessment (BOLA/IDOR)
 
 Assess authorization behavior using declared resource ownership and expected authorization policies.
 
@@ -52,26 +55,31 @@ Assess authorization behavior using declared resource ownership and expected aut
 - Enforce target scope on every outbound request.
 - Assess missing authorization and privilege escalation scenarios.
 
-Findings require evidence beyond HTTP status codes, including resource-identity matches, sensitive-field exposure, verified state changes, or at least 90% similarity to the owner control.
+Findings require supporting evidence beyond HTTP status codes. Evidence may include resource-identity matches, sensitive-field exposure, verified state changes, or at least 90% similarity to the owner control.
 
-Severity is assigned only to confirmed findings:
-- Write-impacting violations: `critical`
-- Read-impacting violations: `high`
+Severity is assigned only after a finding meets the assessment engine's confirmation criteria:
+
+- Confirmed write-impacting authorization violations: `critical`
+- Confirmed read-impacting authorization violations: `high`
+
+These are the platform's current classification rules, not a replacement for contextual security risk assessment.
 
 Triage changes are audited.
 
-**5. Honest User Interface**
+#### 5. User Interface
+
 - No mock authentication.
 - No seeded demonstration records.
 - Real backend data for Test Runs and Findings.
 - Distinct loading, empty, error, and unauthorized states.
 - Meaningful error handling when the backend is unavailable.
 
-**6. Reporting and Intelligence (Phase 5)**
+#### 6. Reporting and Intelligence
 
 Generate reports in PDF, HTML, and JSON formats.
 
 Supported report types:
+
 - Full assessment reports.
 - Vulnerability reports.
 - Executive summaries.
@@ -85,26 +93,28 @@ Reports are generated from immutable, redacted snapshots of persisted records.
 - Access is owner-scoped.
 - Generated artifacts are stored outside publicly accessible directories.
 
-**7. Remediation Workflow (Phase 5)**
+#### 7. Remediation Workflow
 
 Manage findings through an audited lifecycle:
 
 `Open → Confirmed → In Remediation → Resolved`
 
 Additional states:
+
 - Accepted Risk
 - False Positive
 
 Other capabilities:
+
 - Finding assignment.
 - Workflow notes.
 - Status history.
 - Previous and new status tracking.
 - Justified severity overrides.
 
-Severity overrides never overwrite the assessment engine's original rating.
+Severity overrides do not overwrite the assessment engine's original rating.
 
-**8. Correlation and Retesting (Phase 5)**
+#### 8. Correlation and Retesting
 
 - Identify potential duplicate findings.
 - Suggest correlations for human review.
@@ -113,12 +123,13 @@ Severity overrides never overwrite the assessment engine's original rating.
 - Compare results using persisted assessment data.
 
 Retest outcomes:
+
 - `fixed`
 - `still_present`
 - `inconclusive`
 - `regressed`
 
-**9. Analytics and Assessment Comparison (Phase 5)**
+#### 9. Analytics and Assessment Comparison
 
 - Dashboard metrics from persisted records.
 - Assessment trends.
@@ -244,6 +255,8 @@ The API runs at:
 - API documentation: `http://127.0.0.1:8000/docs`
 
 ### Terminal 2 — Frontend
+
+From the project root:
 
 ```bash
 npm run dev
@@ -478,7 +491,7 @@ A `401` response from the last command is expected when signed out.
 
 ## Testing
 
-AccessGuard includes backend, frontend, end-to-end, and accessibility tests.
+AccessGuard includes backend, frontend, end-to-end, accessibility, and full-stack acceptance tests.
 
 ### Backend Tests
 
@@ -487,7 +500,7 @@ cd backend
 uv run pytest
 ```
 
-The current documented suite contains 249 tests and uses an isolated test database.
+The backend test suite uses an isolated test database.
 
 ### Frontend Tests
 
@@ -495,15 +508,11 @@ The current documented suite contains 249 tests and uses an isolated test databa
 npm test
 ```
 
-The current documented suite contains 48 unit tests.
-
 ### End-to-End Tests
 
 ```bash
 npm run test:e2e
 ```
-
-The current documented suite contains 3 Playwright tests.
 
 The E2E suite creates its own account and records, and verifies persistence across reloads.
 
@@ -531,7 +540,7 @@ With the Docker Compose stack running:
 node scripts/browser-acceptance.mjs
 ```
 
-The documented acceptance suite contains 35 checks covering registration, imports, identities, credentials, ownership rules, assessments, findings, remediation, retesting, reporting, analytics, and comparison.
+The acceptance suite covers registration, imports, identities, credentials, ownership rules, assessments, findings, remediation, retesting, reporting, analytics, and comparison.
 
 ---
 
@@ -547,6 +556,7 @@ The documented acceptance suite contains 35 checks covering registration, import
 | `COOKIE_SECURE` | `false` | Secure cookie configuration |
 | `SESSION_TTL_DAYS` | `7` | Session lifetime |
 | `VITE_API_BASE_URL` | `/api/v1` | Frontend API path |
+| `VITE_PROXY_TARGET` | `http://127.0.0.1:8000` | Vite development proxy target |
 | `CREDENTIALS_ENCRYPTION_KEY` | Required for Phase 4 | Fernet encryption key |
 | `LOCAL_TARGET_ALLOWLIST` | `vulnapi:9000` | Exact bundled fixture exception |
 | `REPORT_STORAGE_DIR` | `data/reports` | Report storage location |
@@ -594,7 +604,7 @@ API errors follow a consistent structure:
 | Ownership | `GET/POST /projects/{id}/resource-ownership`, `PATCH/DELETE /resource-ownership/{id}` |
 | Policies | `GET/POST /projects/{id}/authorization-policies`, `PATCH/DELETE /authorization-policies/{id}`, `POST /authorization-policies/{id}/rules`, `DELETE /authorization-policy-rules/{id}` |
 | Test Runs | `POST /projects/{id}/test-runs`, `GET /test-runs`, `GET /test-runs/{id}`, `POST /test-runs/{id}/cancel` |
-| Findings | `GET /findings`, `GET/PATCH /findings/{id}`, status, assignment, severity override, notes, history, retest, and correlation endpoints |
+| Findings | `GET /findings`, `GET/PATCH /findings/{id}`, plus status, assignment, severity override, notes, history, retest, and correlation endpoints |
 | Reports | `GET/POST /projects/{id}/reports`, `GET /projects/{id}/reports/{rid}`, `GET /projects/{id}/reports/{rid}/download` |
 | Analytics | `GET /projects/{id}/analytics/summary`, `/trends`, `/comparison?runA=&runB=` |
 
@@ -670,6 +680,10 @@ Users must:
 
 AccessGuard is not designed for unauthorized scanning, exploitation, or disruption of third-party systems.
 
+For testing guidance and responsible assessment practices, see the [Security Testing Guide](docs/SECURITY_TESTING.md).
+
+For security-sensitive issues, avoid publicly disclosing exploitable details before coordinating responsible disclosure.
+
 ---
 
 ## Contributing
@@ -693,11 +707,9 @@ Contributions, bug reports, and documentation improvements are welcome.
 - Avoid committing generated reports, database files, secrets, or credentials.
 - Do not introduce mock production data or fabricated security findings.
 
-For security-sensitive issues, avoid publicly disclosing exploitable details before coordinating responsible disclosure.
-
 ---
 
-## Planned Features
+## Roadmap
 
 Potential future improvements include:
 
@@ -705,12 +717,16 @@ Potential future improvements include:
 - Role and permission analysis views.
 - More comprehensive HTTP request and response inspection.
 - Expanded automated and manual security testing workflows.
+- Web crawling and additional endpoint discovery capabilities.
+- Further assessment and reporting improvements.
+
+The following are outside the current build's scope: internet-wide scanning, brute-force or password-spraying attacks, exploit chaining, destructive or denial-of-service methods, automated exploitation, AI-generated security conclusions, and public report sharing.
 
 ---
 
 ## License
 
-Check the repository for the applicable license and its terms before redistributing or modifying AccessGuard.
+No license information has been specified in this README. Before redistributing or reusing the project, check whether the repository contains a `LICENSE` file and follow its terms. If no license file exists, consider adding one that reflects your intentions.
 
 ---
 
